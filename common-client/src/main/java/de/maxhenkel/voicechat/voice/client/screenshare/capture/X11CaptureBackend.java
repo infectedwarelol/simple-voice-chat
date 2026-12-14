@@ -6,6 +6,7 @@ import com.sun.jna.Native;
 import com.sun.jna.NativeLong;
 import com.sun.jna.Pointer;
 import com.sun.jna.ptr.IntByReference;
+import de.maxhenkel.voicechat.screenshare.CursorCompositor;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
@@ -23,6 +24,8 @@ public class X11CaptureBackend implements CaptureBackend {
     private final NativeLong root;
     private final Rectangle area;
     private final int[] pixels;
+    private final XFixes xFixes;
+    private int[] cursorPixels;
 
     public X11CaptureBackend(int displayIndex) throws CaptureException {
         xLib = XLib.load();
@@ -38,6 +41,48 @@ public class X11CaptureBackend implements CaptureBackend {
         }
         area = displays.get(Math.clamp(displayIndex, 0, displays.size() - 1));
         pixels = new int[area.width * area.height];
+        xFixes = loadXFixes();
+        cursorPixels = new int[0];
+    }
+
+    private static XFixes loadXFixes() {
+        try {
+            return Native.load("libXfixes.so.3", XFixes.class);
+        } catch (LinkageError e) {
+            return null;
+        }
+    }
+
+    private void drawCursor() {
+        if (xFixes == null) {
+            return;
+        }
+        Pointer cursor = xFixes.XFixesGetCursorImage(display);
+        if (cursor == null) {
+            return;
+        }
+        try {
+            int cursorX = cursor.getShort(0L);
+            int cursorY = cursor.getShort(2L);
+            int width = cursor.getShort(4L) & 0xFFFF;
+            int height = cursor.getShort(6L) & 0xFFFF;
+            int hotspotX = cursor.getShort(8L) & 0xFFFF;
+            int hotspotY = cursor.getShort(10L) & 0xFFFF;
+            Pointer cursorData = cursor.getPointer(24L);
+            if (cursorData == null || width <= 0 || height <= 0) {
+                return;
+            }
+            int size = width * height;
+            if (cursorPixels.length != size) {
+                cursorPixels = new int[size];
+            }
+            for (int i = 0; i < size; i++) {
+                cursorPixels[i] = (int) cursorData.getNativeLong((long) i * Native.LONG_SIZE).longValue();
+            }
+            CursorCompositor.blendPremultiplied(pixels, area.width, area.height, area.width, cursorPixels, width, height, cursorX - hotspotX - area.x, cursorY - hotspotY - area.y);
+        } finally {
+            xLib.XFree(cursor);
+        }
     }
 
     public static List<Rectangle> getDisplayBounds() {
@@ -110,6 +155,7 @@ public class X11CaptureBackend implements CaptureBackend {
             if (redMask != RED_MASK_RGB) {
                 PixelFormats.swapRedBlue(pixels);
             }
+            drawCursor();
         } finally {
             Function.getFunction(image.getPointer(96)).invoke(int.class, new Object[]{image});
         }
@@ -144,6 +190,13 @@ public class X11CaptureBackend implements CaptureBackend {
         int XDisplayHeight(Pointer display, int screen);
 
         Pointer XGetImage(Pointer display, NativeLong drawable, int x, int y, int width, int height, NativeLong planeMask, int format);
+
+        int XFree(Pointer data);
+    }
+
+    interface XFixes extends Library {
+
+        Pointer XFixesGetCursorImage(Pointer display);
     }
 
     interface XRandr extends Library {
