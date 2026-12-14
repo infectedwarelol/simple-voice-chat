@@ -70,6 +70,15 @@ public class ScreenShareScreen extends Screen {
         int maxRows = Math.max(1, (height - MARGIN * 2 - CONTROLS_HEIGHT - 60) / ROW_HEIGHT);
         ScreenShareViewer viewer = manager.getViewer();
         List<ClientScreenShareManager.RemoteStream> streams = manager.getStreams();
+        if (manager.getOwnStatus() != null) {
+            Component ownLabel = Component.translatable(manager.getOwnStatus() == ScreenShareStreamPacket.Status.PAUSED ? "gui.voicechat.screen_share.own_stream_paused" : "gui.voicechat.screen_share.own_stream");
+            Button own = Button.builder(ownLabel, pressed -> {
+            }).bounds(listX, rowY, LIST_WIDTH - 12, 20).build();
+            own.active = false;
+            addRenderableWidget(own);
+            rowY += ROW_HEIGHT;
+            maxRows = Math.max(1, maxRows - 1);
+        }
         for (int i = 0; i < streams.size() && i < maxRows; i++) {
             ClientScreenShareManager.RemoteStream stream = streams.get(i);
             boolean watching = viewer != null && viewer.getOwner().equals(stream.owner());
@@ -227,7 +236,7 @@ public class ScreenShareScreen extends Screen {
         guiGraphics.fill(MARGIN, MARGIN, width - MARGIN, height - MARGIN, PANEL_COLOR);
         guiGraphics.centeredText(font, TITLE, width / 2, MARGIN + 6, TEXT_COLOR);
         guiGraphics.text(font, STREAMS, MARGIN + 6, MARGIN + 12, MUTED_TEXT_COLOR);
-        if (manager.getStreams().isEmpty()) {
+        if (manager.getStreams().isEmpty() && manager.getOwnStatus() == null) {
             guiGraphics.text(font, NO_STREAMS, MARGIN + 6, MARGIN + 30, MUTED_TEXT_COLOR);
         }
 

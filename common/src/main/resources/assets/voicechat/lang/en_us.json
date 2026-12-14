@@ -293,5 +293,9 @@
   "message.voicechat.screen_share.portal_cancelled": "Screen selection was cancelled",
   "message.voicechat.screen_share.portal_failed": "The system screen capture portal failed: %s",
   "message.voicechat.screen_share.portal_ended": "The system stopped the screen capture",
-  "message.voicechat.screen_share.macos_permission": "Allow Minecraft to record the screen in System Settings > Privacy & Security > Screen Recording, then restart the game"
+  "message.voicechat.screen_share.macos_permission": "Allow Minecraft to record the screen in System Settings > Privacy & Security > Screen Recording, then restart the game",
+  "gui.voicechat.screen_share.live": "LIVE",
+  "gui.voicechat.screen_share.live_paused": "LIVE (paused)",
+  "gui.voicechat.screen_share.own_stream": "You - LIVE",
+  "gui.voicechat.screen_share.own_stream_paused": "You - paused"
 }
