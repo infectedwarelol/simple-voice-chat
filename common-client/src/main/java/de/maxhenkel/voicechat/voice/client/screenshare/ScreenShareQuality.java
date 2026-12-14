@@ -4,9 +4,9 @@ import net.minecraft.network.chat.Component;
 
 public enum ScreenShareQuality {
 
-    LOW(854, 480, 5, 600, 0.45F),
-    MEDIUM(1280, 720, 10, 1500, 0.6F),
-    HIGH(1920, 1080, 15, 3000, 0.7F);
+    LOW(854, 480, 60, 6000, 0.45F),
+    MEDIUM(1280, 720, 60, 12000, 0.6F),
+    HIGH(1920, 1080, 60, 20000, 0.7F);
 
     private final int width;
     private final int height;
