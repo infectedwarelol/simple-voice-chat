@@ -70,6 +70,13 @@ public class GroupChatManager {
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skin.body().texturePath(), posX < 0 ? -1 - 8 : 1, posY < 0 ? -1 - 8 : 1, 8, 8, 8, 8, 64, 64);
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skin.body().texturePath(), posX < 0 ? -1 - 8 : 1, posY < 0 ? -1 - 8 : 1, 40, 8, 8, 8, 64, 64);
 
+            if (ClientManager.getScreenShareManager().isSharing(state.getUuid())) {
+                int liveX = posX < 0 ? -4 : 6;
+                int liveY = posY < 0 ? -4 : 6;
+                guiGraphics.fill(liveX - 1, liveY - 1, liveX + 4, liveY + 4, 0xFF000000);
+                guiGraphics.fill(liveX, liveY, liveX + 3, liveY + 3, LIVE_COLOR);
+            }
+
             if (state.isDisabledOrForceDisabled()) {
                 guiGraphics.pose().pushMatrix();
                 guiGraphics.pose().translate((posX < 0 ? -1F - 8F : 1F), posY < 0 ? -1F - 8F : 1F);
@@ -83,6 +90,8 @@ public class GroupChatManager {
 
         guiGraphics.pose().popMatrix();
     }
+
+    private static final int LIVE_COLOR = 0xFFED4245;
 
     public static List<PlayerState> getGroupMembers() {
         return getGroupMembers(true);
