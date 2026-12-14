@@ -21,6 +21,12 @@ public abstract class NetManager {
     public Channel<JoinedGroupPacket> joinedGroupChannel;
     public Channel<AddCategoryPacket> addCategoryChannel;
     public Channel<RemoveCategoryPacket> removeCategoryChannel;
+    public Channel<ScreenShareHelloPacket> screenShareHelloChannel;
+    public Channel<ScreenShareConfigPacket> screenShareConfigChannel;
+    public Channel<ScreenShareControlPacket> screenShareControlChannel;
+    public Channel<ScreenShareStreamPacket> screenShareStreamChannel;
+    public Channel<ScreenShareSubscribePacket> screenShareSubscribeChannel;
+    public Channel<ScreenShareFeedbackPacket> screenShareFeedbackChannel;
 
     public void init() {
         updateStateChannel = registerReceiver(UpdateStatePacket.class, false, true);
@@ -37,6 +43,12 @@ public abstract class NetManager {
         joinedGroupChannel = registerReceiver(JoinedGroupPacket.class, true, false);
         addCategoryChannel = registerReceiver(AddCategoryPacket.class, true, false);
         removeCategoryChannel = registerReceiver(RemoveCategoryPacket.class, true, false);
+        screenShareHelloChannel = registerReceiver(ScreenShareHelloPacket.class, false, true);
+        screenShareConfigChannel = registerReceiver(ScreenShareConfigPacket.class, true, false);
+        screenShareControlChannel = registerReceiver(ScreenShareControlPacket.class, false, true);
+        screenShareStreamChannel = registerReceiver(ScreenShareStreamPacket.class, true, false);
+        screenShareSubscribeChannel = registerReceiver(ScreenShareSubscribePacket.class, false, true);
+        screenShareFeedbackChannel = registerReceiver(ScreenShareFeedbackPacket.class, true, true);
         LegacyCompatibility.registerChannels(this);
     }
 

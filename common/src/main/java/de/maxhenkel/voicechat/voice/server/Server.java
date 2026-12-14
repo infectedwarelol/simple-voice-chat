@@ -62,6 +62,7 @@ public class Server extends Thread {
     private final ServerGroupManager groupManager;
     private final ServerCategoryManager categoryManager;
     private final PacketRateLimiter packetRateLimiter;
+    private final ScreenShareManager screenShareManager;
 
     public Server(MinecraftServer server) {
         dedicated = server instanceof DedicatedServer;
@@ -90,6 +91,7 @@ public class Server extends Thread {
         groupManager = new ServerGroupManager(this);
         categoryManager = new ServerCategoryManager(this);
         packetRateLimiter = new PacketRateLimiter(MAX_PACKETS_PER_SECOND);
+        screenShareManager = new ScreenShareManager(this);
         setDaemon(true);
         setName("VoiceChatServerThread");
         setUncaughtExceptionHandler(new VoicechatUncaughtExceptionHandler());
@@ -106,6 +108,7 @@ public class Server extends Thread {
         packetRateLimiter.onPlayerLoggedOut(player);
         playerStateManager.onPlayerLoggedOut(player);
         groupManager.onPlayerLoggedOut(player);
+        screenShareManager.onPlayerLoggedOut(player.getUUID());
     }
 
     public void onPlayerHide(ServerPlayer visibilityChangedPlayer, ServerPlayer observingPlayer) {
@@ -122,6 +125,7 @@ public class Server extends Thread {
 
     public void onPlayerVoicechatDisconnect(UUID uuid) {
         playerStateManager.onPlayerVoicechatDisconnect(uuid);
+        screenShareManager.onVoicechatDisconnected(uuid);
     }
 
     public void onPlayerCompatibilityCheckSucceeded(ServerPlayer player) {
@@ -261,6 +265,7 @@ public class Server extends Thread {
     public void close() {
         socket.close();
         processThread.close();
+        screenShareManager.close();
 
         PluginManager.instance().onServerStopped();
     }
@@ -296,6 +301,7 @@ public class Server extends Thread {
                     if (time - lastPermissionCheck > PERMISSION_CHECK_INTERVAL) {
                         // Permission checks are not guaranteed to be thread-safe, but it was always working before, so YOLO
                         pollPermissions();
+                        screenShareManager.pollPermissions();
                         lastPermissionCheck = time;
                     }
 
@@ -648,7 +654,12 @@ public class Server extends Thread {
     }
 
     private void queuePacket(RawUdpPacket rawUdpPacket) {
-        if (!packetQueue.offer(new UdpPacket(rawUdpPacket.getData(), rawUdpPacket.getSocketAddress(), Utils.getMilliseconds()))) {
+        byte[] data = rawUdpPacket.getData();
+        if (data.length > 0 && data[0] == NetworkMessage.SCREEN_MAGIC_BYTE) {
+            screenShareManager.queuePacket(new UdpPacket(data, rawUdpPacket.getSocketAddress(), Utils.getMilliseconds()));
+            return;
+        }
+        if (!packetQueue.offer(new UdpPacket(data, rawUdpPacket.getSocketAddress(), Utils.getMilliseconds()))) {
             CooldownTimer.run("packet_queue_full", () -> {
                 Voicechat.LOGGER.warn("Voice chat packet queue is full ({} packets) - dropping packets", packetQueue.size());
             });
@@ -665,6 +676,10 @@ public class Server extends Thread {
 
     public ServerGroupManager getGroupManager() {
         return groupManager;
+    }
+
+    public ScreenShareManager getScreenShareManager() {
+        return screenShareManager;
     }
 
     public ServerCategoryManager getCategoryManager() {
