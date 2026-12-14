@@ -96,6 +96,10 @@ public class PortalCaptureBackend implements CaptureBackend {
     private int latestHeight;
     private long latestFrameNumber;
     private int[] outputFrame;
+    private int outputWidth;
+    private int outputHeight;
+    private int[] writeFrame;
+    private boolean freshFrame;
 
     public PortalCaptureBackend(boolean window, BooleanSupplier cancelled) throws CaptureException {
         try {
@@ -394,16 +398,20 @@ public class PortalCaptureBackend implements CaptureBackend {
             return;
         }
         int format = videoFormat;
+        if (writeFrame == null || writeFrame.length != width * height) {
+            writeFrame = new int[width * height];
+        }
+        for (int y = 0; y < height; y++) {
+            pixels.read(chunkOffset + (long) y * stride, writeFrame, y * width, width);
+        }
+        if (format == VIDEO_FORMAT_RGBX || format == VIDEO_FORMAT_RGBA) {
+            PixelFormats.swapRedBlue(writeFrame);
+        }
         synchronized (frameLock) {
-            if (latestFrame == null || latestFrame.length != width * height) {
-                latestFrame = new int[width * height];
-            }
-            for (int y = 0; y < height; y++) {
-                pixels.read(chunkOffset + (long) y * stride, latestFrame, y * width, width);
-            }
-            if (format == VIDEO_FORMAT_RGBX || format == VIDEO_FORMAT_RGBA) {
-                PixelFormats.swapRedBlue(latestFrame);
-            }
+            int[] filled = writeFrame;
+            writeFrame = latestFrame;
+            latestFrame = filled;
+            freshFrame = true;
             latestWidth = width;
             latestHeight = height;
             latestFrameNumber++;
@@ -433,11 +441,15 @@ public class PortalCaptureBackend implements CaptureBackend {
             if (streamEnded) {
                 throw new CaptureException("message.voicechat.screen_share.portal_ended");
             }
-            if (outputFrame == null || outputFrame.length != latestFrame.length) {
-                outputFrame = new int[latestFrame.length];
+            if (freshFrame) {
+                int[] previous = outputFrame;
+                outputFrame = latestFrame;
+                latestFrame = previous;
+                outputWidth = latestWidth;
+                outputHeight = latestHeight;
+                freshFrame = false;
             }
-            System.arraycopy(latestFrame, 0, outputFrame, 0, latestFrame.length);
-            return new RawFrame(outputFrame, latestWidth, latestHeight, latestWidth);
+            return new RawFrame(outputFrame, outputWidth, outputHeight, outputWidth);
         }
     }
 
