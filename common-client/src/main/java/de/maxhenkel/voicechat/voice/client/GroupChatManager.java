@@ -6,8 +6,8 @@ import de.maxhenkel.voicechat.gui.GameProfileUtils;
 import de.maxhenkel.voicechat.voice.common.PlayerState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -78,7 +78,7 @@ public class GroupChatManager {
                 guiGraphics.pose().translate((posX < 0 ? -1F : 9F) - LIVE_FACE_OVERLAP, (posY < 0 ? -1F : 9F) - LIVE_FACE_OVERLAP);
                 guiGraphics.pose().scale(LIVE_SCALE, LIVE_SCALE);
                 guiGraphics.fill(0, 0, labelWidth, labelHeight, LIVE_COLOR);
-                guiGraphics.text(mc.font, LIVE_LABEL, 1, 1, 0xFFFFFFFF, false);
+                guiGraphics.drawString(mc.font, LIVE_LABEL, 1, 1, 0xFFFFFFFF, false);
                 guiGraphics.pose().popMatrix();
             }
 

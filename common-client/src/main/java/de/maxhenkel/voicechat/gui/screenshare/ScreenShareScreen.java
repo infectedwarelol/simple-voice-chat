@@ -12,8 +12,8 @@ import de.maxhenkel.voicechat.voice.client.screenshare.ScreenFrameSource;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareQuality;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareViewer;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenSharingSession;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -102,7 +102,7 @@ public class ScreenShareScreen extends Screen {
 
         int[] stage = stageBounds(manager);
         if (manager.getViewer() != null) {
-            addRenderableWidget(Button.builder(Component.translatable("gui.voicechat.screen_share.fullscreen"), pressed -> minecraft.gui.setScreen(new ScreenShareViewerScreen(this)))
+            addRenderableWidget(Button.builder(Component.translatable("gui.voicechat.screen_share.fullscreen"), pressed -> minecraft.setScreen(new ScreenShareViewerScreen(this)))
                     .bounds(stage[2] - 76, stage[1] + 6, 70, 20)
                     .build());
         }
@@ -308,23 +308,23 @@ public class ScreenShareScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
         ClientScreenShareManager manager = manager();
         guiGraphics.fill(0, 0, width, height, APP_COLOR);
         renderSidebar(guiGraphics, manager);
         renderStage(guiGraphics, manager);
         Component status = statusLine(manager);
         int stageCenter = (SIDEBAR_WIDTH + GAP + width - GAP) / 2;
-        guiGraphics.centeredText(font, status, stageCenter, height - BAR_HEIGHT + 4, statusColor(manager));
-        super.extractRenderState(guiGraphics);
+        guiGraphics.drawCenteredString(font, status, stageCenter, height - BAR_HEIGHT + 4, statusColor(manager));
+        super.render(guiGraphics, mouseX, mouseY, delta);
     }
 
-    private void renderSidebar(GuiGraphicsExtractor guiGraphics, ClientScreenShareManager manager) {
+    private void renderSidebar(GuiGraphics guiGraphics, ClientScreenShareManager manager) {
         guiGraphics.fill(0, 0, SIDEBAR_WIDTH, height, SIDEBAR_COLOR);
-        guiGraphics.text(font, TITLE, 12, 12, TEXT_COLOR, false);
-        guiGraphics.text(font, LIVE_NOW, 12, ROW_TOP - 12, HEADER_COLOR, false);
+        guiGraphics.drawString(font, TITLE, 12, 12, TEXT_COLOR, false);
+        guiGraphics.drawString(font, LIVE_NOW, 12, ROW_TOP - 12, HEADER_COLOR, false);
         if (rows.isEmpty()) {
-            guiGraphics.text(font, NO_STREAMS, 12, ROW_TOP + 6, HEADER_COLOR, false);
+            guiGraphics.drawString(font, NO_STREAMS, 12, ROW_TOP + 6, HEADER_COLOR, false);
             return;
         }
         UUID selected = selectedOwner(manager);
@@ -345,7 +345,7 @@ public class ScreenShareScreen extends Screen {
             int badgeWidth = font.width(badge) + 6;
             int nameRight = right - badgeWidth - 8;
             String name = font.plainSubstrByWidth(row.name().getString(), nameRight - (left + 26));
-            guiGraphics.text(font, name, left + 26, top + 7, isSelected || hovered ? TEXT_COLOR : NAME_COLOR, false);
+            guiGraphics.drawString(font, name, left + 26, top + 7, isSelected || hovered ? TEXT_COLOR : NAME_COLOR, false);
             renderBadge(guiGraphics, badge, right - badgeWidth - 4, top + 5, row.status() == ScreenShareStreamPacket.Status.PAUSED ? PAUSED_COLOR : LIVE_COLOR);
         }
     }
@@ -356,7 +356,7 @@ public class ScreenShareScreen extends Screen {
         return mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom;
     }
 
-    private void renderStage(GuiGraphicsExtractor guiGraphics, ClientScreenShareManager manager) {
+    private void renderStage(GuiGraphics guiGraphics, ClientScreenShareManager manager) {
         int[] stage = stageBounds(manager);
         int left = stage[0];
         int top = stage[1];
@@ -372,7 +372,7 @@ public class ScreenShareScreen extends Screen {
             return;
         }
         if (source == null) {
-            guiGraphics.centeredText(font, rows.isEmpty() ? NO_STREAMS : SELECT_STREAM, (left + right) / 2, (top + bottom - font.lineHeight) / 2, HEADER_COLOR);
+            guiGraphics.drawCenteredString(font, rows.isEmpty() ? NO_STREAMS : SELECT_STREAM, (left + right) / 2, (top + bottom - font.lineHeight) / 2, HEADER_COLOR);
             return;
         }
         ScreenShareRenderer.render(guiGraphics, font, source, left, top, right, bottom, false, WAITING);
@@ -391,7 +391,7 @@ public class ScreenShareScreen extends Screen {
         int pillTop = bottom - 8 - 18;
         guiGraphics.fill(pillLeft, pillTop, pillLeft + nameWidth + 30, pillTop + 18, OVERLAY_COLOR);
         renderFace(guiGraphics, owner, pillLeft + 4, pillTop + 3, 12);
-        guiGraphics.text(font, name, pillLeft + 22, pillTop + 5, TEXT_COLOR, false);
+        guiGraphics.drawString(font, name, pillLeft + 22, pillTop + 5, TEXT_COLOR, false);
 
         if (own && paused) {
             Component pausedText = Component.translatable("gui.voicechat.screen_share.status_paused_short");
@@ -399,13 +399,13 @@ public class ScreenShareScreen extends Screen {
             int centerX = (left + right) / 2;
             int centerY = (top + bottom) / 2;
             guiGraphics.fill(centerX - textWidth / 2 - 8, centerY - 10, centerX + textWidth / 2 + 8, centerY + 10, OVERLAY_COLOR);
-            guiGraphics.centeredText(font, pausedText, centerX, centerY - font.lineHeight / 2, TEXT_COLOR);
+            guiGraphics.drawCenteredString(font, pausedText, centerX, centerY - font.lineHeight / 2, TEXT_COLOR);
         }
         renderSelfTile(guiGraphics, manager, right, bottom);
-        guiGraphics.outline(left, top, right - left, bottom - top, isMouseOver(left, top, right, bottom) ? SELECTED_ACCENT_COLOR : TILE_COLOR);
+        guiGraphics.renderOutline(left, top, right - left, bottom - top, isMouseOver(left, top, right, bottom) ? SELECTED_ACCENT_COLOR : TILE_COLOR);
     }
 
-    private void renderSharingCard(GuiGraphicsExtractor guiGraphics, ClientScreenShareManager manager, int left, int top, int right, int bottom) {
+    private void renderSharingCard(GuiGraphics guiGraphics, ClientScreenShareManager manager, int left, int top, int right, int bottom) {
         int centerX = (left + right) / 2;
         int centerY = (top + bottom) / 2;
         boolean paused = manager.getOwnStatus() == ScreenShareStreamPacket.Status.PAUSED;
@@ -414,13 +414,13 @@ public class ScreenShareScreen extends Screen {
         int cardLeft = centerX - cardWidth / 2;
         int cardTop = centerY - cardHeight / 2;
         guiGraphics.fill(cardLeft, cardTop, cardLeft + cardWidth, cardTop + cardHeight, SIDEBAR_COLOR);
-        guiGraphics.blitSprite(GuiPipeline.TEXTURED, SCREEN_SHARE_ICON, centerX - 8, cardTop + 10, 16, 16);
-        guiGraphics.centeredText(font, paused ? Component.translatable("gui.voicechat.screen_share.status_paused_short") : SHARING_TITLE, centerX, cardTop + 32, TEXT_COLOR);
-        guiGraphics.centeredText(font, SHARING_HINT, centerX, cardTop + 48, HEADER_COLOR);
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCREEN_SHARE_ICON, centerX - 8, cardTop + 10, 16, 16);
+        guiGraphics.drawCenteredString(font, paused ? Component.translatable("gui.voicechat.screen_share.status_paused_short") : SHARING_TITLE, centerX, cardTop + 32, TEXT_COLOR);
+        guiGraphics.drawCenteredString(font, SHARING_HINT, centerX, cardTop + 48, HEADER_COLOR);
         renderBadge(guiGraphics, paused ? PAUSED : LIVE, left + 8, top + 8, paused ? PAUSED_COLOR : LIVE_COLOR);
     }
 
-    private void renderSelfTile(GuiGraphicsExtractor guiGraphics, ClientScreenShareManager manager, int right, int bottom) {
+    private void renderSelfTile(GuiGraphics guiGraphics, ClientScreenShareManager manager, int right, int bottom) {
         ScreenSharingSession session = manager.getSession();
         if (manager.getOwnStatus() == null || session == null || manager.getViewer() == null) {
             return;
@@ -446,16 +446,16 @@ public class ScreenShareScreen extends Screen {
         return null;
     }
 
-    private void renderBadge(GuiGraphicsExtractor guiGraphics, Component label, int x, int y, int color) {
+    private void renderBadge(GuiGraphics guiGraphics, Component label, int x, int y, int color) {
         int badgeWidth = font.width(label) + 6;
         guiGraphics.fill(x, y, x + badgeWidth, y + font.lineHeight + 3, color);
-        guiGraphics.text(font, label, x + 3, y + 2, TEXT_COLOR, false);
+        guiGraphics.drawString(font, label, x + 3, y + 2, TEXT_COLOR, false);
     }
 
-    private static void renderFace(GuiGraphicsExtractor guiGraphics, UUID owner, int x, int y, int size) {
+    private static void renderFace(GuiGraphics guiGraphics, UUID owner, int x, int y, int size) {
         PlayerSkin skin = GameProfileUtils.getSkin(owner);
-        guiGraphics.blit(GuiPipeline.TEXTURED, skin.body().texturePath(), x, y, 8, 8, size, size, 8, 8, 64, 64);
-        guiGraphics.blit(GuiPipeline.TEXTURED, skin.body().texturePath(), x, y, 40, 8, size, size, 8, 8, 64, 64);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skin.body().texturePath(), x, y, 8, 8, size, size, 8, 8, 64, 64);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skin.body().texturePath(), x, y, 40, 8, size, size, 8, 8, 64, 64);
     }
 
     private static Component statusLine(ClientScreenShareManager manager) {
@@ -481,7 +481,7 @@ public class ScreenShareScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        minecraft.setScreen(parent);
     }
 
     @Override

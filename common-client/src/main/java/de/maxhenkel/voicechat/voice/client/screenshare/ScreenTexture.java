@@ -1,25 +1,28 @@
 package de.maxhenkel.voicechat.voice.client.screenshare;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import net.minecraft.client.renderer.texture.TextureResources;
+import de.maxhenkel.voicechat.Voicechat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.system.MemoryUtil;
 
 import javax.annotation.Nullable;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class ScreenTexture {
 
+    private static final AtomicLong TEXTURE_COUNTER = new AtomicLong();
+
     private final String name;
     @Nullable
-    private NativeImage image;
+    private DynamicTexture texture;
     @Nullable
-    private TextureResources texture;
-    private final List<NativeImage> retiredImages = new ArrayList<>();
-    private final List<TextureResources> retiredTextures = new ArrayList<>();
+    private Identifier identifier;
+    private final List<Identifier> retiredIdentifiers = new ArrayList<>();
 
     public ScreenTexture(String name) {
         this.name = name;
@@ -27,14 +30,17 @@ public class ScreenTexture {
 
     public void upload(int[] argb, int width, int height) {
         releaseRetired();
-        if (image == null || texture == null || image.getWidth() != width || image.getHeight() != height) {
+        NativeImage image = texture == null ? null : texture.getPixels();
+        if (image == null || image.getWidth() != width || image.getHeight() != height) {
             retireCurrent();
             image = new NativeImage(width, height, false);
             copyPixels(argb, image);
-            texture = TextureResources.from2dImage(() -> name, image, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            texture = new DynamicTexture(() -> name, image);
+            identifier = Identifier.fromNamespaceAndPath(Voicechat.MODID, "screen_share/" + TEXTURE_COUNTER.incrementAndGet());
+            Minecraft.getInstance().getTextureManager().register(identifier, texture);
         } else {
             copyPixels(argb, image);
-            image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
+            texture.upload();
         }
     }
 
@@ -48,50 +54,38 @@ public class ScreenTexture {
     }
 
     @Nullable
-    public TextureResources getTexture() {
-        return texture;
+    public Identifier getTexture() {
+        return identifier;
     }
 
     public int getWidth() {
+        NativeImage image = texture == null ? null : texture.getPixels();
         return image == null ? 0 : image.getWidth();
     }
 
     public int getHeight() {
+        NativeImage image = texture == null ? null : texture.getPixels();
         return image == null ? 0 : image.getHeight();
     }
 
     private void retireCurrent() {
-        if (texture != null) {
-            retiredTextures.add(texture);
-            texture = null;
+        if (identifier != null) {
+            retiredIdentifiers.add(identifier);
         }
-        if (image != null) {
-            retiredImages.add(image);
-            image = null;
-        }
+        identifier = null;
+        texture = null;
     }
 
     private void releaseRetired() {
-        for (TextureResources retired : retiredTextures) {
-            retired.close();
+        for (Identifier retired : retiredIdentifiers) {
+            Minecraft.getInstance().getTextureManager().release(retired);
         }
-        retiredTextures.clear();
-        for (NativeImage retired : retiredImages) {
-            retired.close();
-        }
-        retiredImages.clear();
+        retiredIdentifiers.clear();
     }
 
     public void close() {
+        retireCurrent();
         releaseRetired();
-        if (texture != null) {
-            texture.close();
-            texture = null;
-        }
-        if (image != null) {
-            image.close();
-            image = null;
-        }
     }
 
 }

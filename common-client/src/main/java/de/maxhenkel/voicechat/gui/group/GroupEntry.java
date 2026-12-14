@@ -81,7 +81,7 @@ public class GroupEntry extends ListScreenEntryBase<GroupEntry> {
         int nameX = left + PADDING + outlineSize + PADDING;
         guiGraphics.drawString(minecraft.font, name, nameX, top + height / 2 - minecraft.font.lineHeight / 2, PLAYER_NAME_COLOR, false);
         if (ClientManager.getScreenShareManager().isSharing(state.getUuid())) {
-            guiGraphics.blitSprite(GuiPipeline.TEXTURED, SCREEN_SHARE, nameX + minecraft.font.width(name) + PADDING, top + height / 2 - 8, 16, 16);
+            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCREEN_SHARE, nameX + minecraft.font.width(name) + PADDING, top + height / 2 - 8, 16, 16);
         }
 
         if (hovered && !ClientManager.getPlayerStateManager().getOwnID().equals(state.getUuid())) {

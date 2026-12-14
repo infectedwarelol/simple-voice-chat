@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.data.AtlasIds;
-import de.maxhenkel.voicechat.net.ScreenShareStreamPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -89,10 +88,9 @@ public class RenderEvents {
         if (manager.getGroupID() != null && VoicechatClient.CLIENT_CONFIG.showGroupHud.get()) {
             GroupChatManager.renderIcons(guiGraphics);
         }
-
     }
 
-    private void renderIcon(GuiGraphicsExtractor guiGraphics, Identifier texture) {
+    private void renderIcon(GuiGraphics guiGraphics, Identifier texture) {
         guiGraphics.pose().pushMatrix();
         int posX = VoicechatClient.CLIENT_CONFIG.hudIconPosX.get();
         int posY = VoicechatClient.CLIENT_CONFIG.hudIconPosY.get();

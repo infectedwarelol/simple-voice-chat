@@ -1,9 +1,10 @@
 package de.maxhenkel.voicechat.gui.screenshare;
 
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenFrameSource;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 
 import javax.annotation.Nullable;
@@ -17,11 +18,11 @@ public final class ScreenShareRenderer {
 
     }
 
-    public static void render(GuiGraphicsExtractor guiGraphics, Font font, @Nullable ScreenFrameSource viewer, int left, int top, int right, int bottom, boolean stretch, Component placeholder) {
-        TextureResources texture = viewer == null ? null : viewer.updateTexture();
+    public static void render(GuiGraphics guiGraphics, Font font, @Nullable ScreenFrameSource viewer, int left, int top, int right, int bottom, boolean stretch, Component placeholder) {
+        Identifier texture = viewer == null ? null : viewer.updateTexture();
         if (viewer == null || texture == null || !viewer.hasFrame() || viewer.getWidth() <= 0 || viewer.getHeight() <= 0) {
             guiGraphics.fill(left, top, right, bottom, BACKGROUND_COLOR);
-            guiGraphics.centeredText(font, placeholder, (left + right) / 2, (top + bottom - font.lineHeight) / 2, TEXT_COLOR);
+            guiGraphics.drawCenteredString(font, placeholder, (left + right) / 2, (top + bottom - font.lineHeight) / 2, TEXT_COLOR);
             return;
         }
         int areaWidth = right - left;
@@ -39,7 +40,7 @@ public final class ScreenShareRenderer {
         guiGraphics.fill(left, y + drawHeight, right, bottom, BACKGROUND_COLOR);
         guiGraphics.fill(left, y, x, y + drawHeight, BACKGROUND_COLOR);
         guiGraphics.fill(x + drawWidth, y, right, y + drawHeight, BACKGROUND_COLOR);
-        guiGraphics.blit(texture.textureView(), texture.sampler(), x, x + drawWidth, y, y + drawHeight, 0F, 1F, 0F, 1F);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0F, 0F, drawWidth, drawHeight, viewer.getWidth(), viewer.getHeight(), viewer.getWidth(), viewer.getHeight());
     }
 
 }

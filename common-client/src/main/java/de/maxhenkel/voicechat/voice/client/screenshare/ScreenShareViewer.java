@@ -5,7 +5,7 @@ import de.maxhenkel.voicechat.Voicechat;
 import de.maxhenkel.voicechat.debug.VoicechatUncaughtExceptionHandler;
 import de.maxhenkel.voicechat.screenshare.ScreenTileDecoder;
 import de.maxhenkel.voicechat.voice.common.ScreenFramePacket;
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -56,7 +56,7 @@ public class ScreenShareViewer implements ScreenFrameSource {
 
     @Nullable
     @Override
-    public TextureResources updateTexture() {
+    public Identifier updateTexture() {
         decoder.copyIfDirty(this::upload);
         return texture.getTexture();
     }

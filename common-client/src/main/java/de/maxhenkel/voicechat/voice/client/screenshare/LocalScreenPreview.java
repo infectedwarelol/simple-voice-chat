@@ -1,7 +1,7 @@
 package de.maxhenkel.voicechat.voice.client.screenshare;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
@@ -39,7 +39,7 @@ public class LocalScreenPreview implements ScreenFrameSource {
 
     @Nullable
     @Override
-    public TextureResources updateTexture() {
+    public Identifier updateTexture() {
         synchronized (lock) {
             if (dirty) {
                 texture.upload(pixels, width, height);

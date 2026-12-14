@@ -3,7 +3,7 @@ package de.maxhenkel.voicechat.gui.screenshare;
 import de.maxhenkel.voicechat.voice.client.ClientManager;
 import de.maxhenkel.voicechat.voice.client.screenshare.ClientScreenShareManager;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareViewer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -56,20 +56,20 @@ public class ScreenShareViewerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
         ClientScreenShareManager manager = ClientManager.getScreenShareManager();
         ScreenShareViewer viewer = manager.getViewer();
         ScreenShareRenderer.render(guiGraphics, font, viewer, 0, 0, width, height, stretch, NO_STREAM);
         if (viewer != null && overlayTicks > 0) {
             Component watching = Component.translatable("message.voicechat.screen_share.watching", ClientScreenShareManager.getName(viewer.getOwner()));
-            guiGraphics.textWithBackdrop(font, watching, 6, 6, font.width(watching), OVERLAY_COLOR);
-            guiGraphics.textWithBackdrop(font, HINT, 6, 6 + font.lineHeight + 4, font.width(HINT), OVERLAY_COLOR);
+            guiGraphics.drawStringWithBackdrop(font, watching, 6, 6, font.width(watching), OVERLAY_COLOR);
+            guiGraphics.drawStringWithBackdrop(font, HINT, 6, 6 + font.lineHeight + 4, font.width(HINT), OVERLAY_COLOR);
         }
-        super.extractRenderState(guiGraphics);
+        super.render(guiGraphics, mouseX, mouseY, delta);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
 
     }
 
@@ -103,7 +103,7 @@ public class ScreenShareViewerScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        minecraft.setScreen(parent);
     }
 
     @Override
