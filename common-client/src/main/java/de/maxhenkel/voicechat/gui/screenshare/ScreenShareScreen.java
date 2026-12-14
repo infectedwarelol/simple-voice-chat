@@ -6,6 +6,7 @@ import de.maxhenkel.voicechat.voice.client.ClientManager;
 import de.maxhenkel.voicechat.voice.client.screenshare.ClientScreenShareManager;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenCapture;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenCaptureSource;
+import de.maxhenkel.voicechat.voice.client.screenshare.ScreenFrameSource;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareQuality;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareViewer;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenSharingSession;
@@ -72,9 +73,9 @@ public class ScreenShareScreen extends Screen {
         List<ClientScreenShareManager.RemoteStream> streams = manager.getStreams();
         if (manager.getOwnStatus() != null) {
             Component ownLabel = Component.translatable(manager.getOwnStatus() == ScreenShareStreamPacket.Status.PAUSED ? "gui.voicechat.screen_share.own_stream_paused" : "gui.voicechat.screen_share.own_stream");
-            Button own = Button.builder(ownLabel, pressed -> {
-            }).bounds(listX, rowY, LIST_WIDTH - 12, 20).build();
-            own.active = false;
+            Button own = Button.builder(viewer == null ? Component.literal("> ").append(ownLabel) : ownLabel, pressed -> manager.stopWatching())
+                    .bounds(listX, rowY, LIST_WIDTH - 12, 20)
+                    .build();
             addRenderableWidget(own);
             rowY += ROW_HEIGHT;
             maxRows = Math.max(1, maxRows - 1);
@@ -246,7 +247,11 @@ public class ScreenShareScreen extends Screen {
         int previewBottom = height - MARGIN - CONTROLS_HEIGHT - 28;
         ScreenShareViewer viewer = manager.getViewer();
         if (previewRight - previewLeft > 20 && previewBottom - previewTop > 20) {
-            ScreenShareRenderer.render(guiGraphics, font, viewer, previewLeft, previewTop, previewRight, previewBottom, false, viewer == null ? SELECT_STREAM : WAITING);
+            ScreenFrameSource frameSource = viewer;
+            if (frameSource == null && manager.getOwnStatus() != null && manager.getSession() != null) {
+                frameSource = manager.getSession().getPreview();
+            }
+            ScreenShareRenderer.render(guiGraphics, font, frameSource, previewLeft, previewTop, previewRight, previewBottom, false, frameSource == null ? SELECT_STREAM : WAITING);
         }
 
         guiGraphics.text(font, statusLine(manager), MARGIN + 6, height - MARGIN - CONTROLS_HEIGHT - 18, statusColor(manager));
