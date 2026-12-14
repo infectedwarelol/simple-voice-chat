@@ -31,6 +31,14 @@ public class ServerConfig {
     public ConfigEntry<Boolean> useNatives;
     public ConfigEntry<Boolean> threadedServerSupport;
     public ConfigEntry<Boolean> backwardsCompatibility;
+    public ConfigEntry<Boolean> screenShareEnabled;
+    public ConfigEntry<Integer> screenShareMaxWidth;
+    public ConfigEntry<Integer> screenShareMaxHeight;
+    public ConfigEntry<Integer> screenShareMaxFps;
+    public ConfigEntry<Integer> screenShareMaxBitrateKbps;
+    public ConfigEntry<Integer> screenShareMaxStreamsPerGroup;
+    public ConfigEntry<Integer> screenShareMaxTotalEgressMbps;
+    public ConfigEntry<Integer> screenSharePacketQueueSize;
 
     public ServerConfig(ConfigBuilder builder, Voicechat.Loader loader) {
 
@@ -143,6 +151,40 @@ public class ServerConfig {
                         "Allows clients with version 2.5.x and 2.6.x to connect to the server",
                         "Enable this option at your own risk!",
                         "This will make the server vulnerable to exploits that exist in these older versions!"
+                );
+        screenShareEnabled = builder
+                .booleanEntry("screen_share_enabled", true,
+                        "If players in the same group can share their screen with each other"
+                );
+        screenShareMaxWidth = builder
+                .integerEntry("screen_share_max_width", 1920, 160, 3840,
+                        "The maximum width of a shared screen in pixels"
+                );
+        screenShareMaxHeight = builder
+                .integerEntry("screen_share_max_height", 1080, 90, 2160,
+                        "The maximum height of a shared screen in pixels"
+                );
+        screenShareMaxFps = builder
+                .integerEntry("screen_share_max_fps", 15, 1, 60,
+                        "The maximum frames per second of a shared screen"
+                );
+        screenShareMaxBitrateKbps = builder
+                .integerEntry("screen_share_max_bitrate_kbps", 1500, 100, 20000,
+                        "The maximum bitrate of a single shared screen in kilobits per second",
+                        "Frames exceeding this are dropped on the server"
+                );
+        screenShareMaxStreamsPerGroup = builder
+                .integerEntry("screen_share_max_streams_per_group", 2, 1, 16,
+                        "The maximum amount of players in one group that can share their screen at the same time"
+                );
+        screenShareMaxTotalEgressMbps = builder
+                .integerEntry("screen_share_max_total_egress_mbps", 50, 1, 10000,
+                        "The maximum total outgoing screen share bandwidth of the server in megabits per second",
+                        "Screen share frames are dropped once this is exceeded - voice is never affected"
+                );
+        screenSharePacketQueueSize = builder
+                .integerEntry("screen_share_packet_queue_size", 256, 16, 65536,
+                        "The maximum amount of screen share packets that can be queued on the server before new ones are dropped"
                 );
     }
 
