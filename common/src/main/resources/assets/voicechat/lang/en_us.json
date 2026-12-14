@@ -297,5 +297,9 @@
   "gui.voicechat.screen_share.live": "LIVE",
   "gui.voicechat.screen_share.live_paused": "LIVE (paused)",
   "gui.voicechat.screen_share.own_stream": "You - LIVE",
-  "gui.voicechat.screen_share.own_stream_paused": "You - paused"
+  "gui.voicechat.screen_share.own_stream_paused": "You - paused",
+  "gui.voicechat.screen_share.live_now": "LIVE NOW",
+  "gui.voicechat.screen_share.paused_badge": "PAUSED",
+  "gui.voicechat.screen_share.you": "You",
+  "gui.voicechat.screen_share.status_paused_short": "Your stream is paused"
 }
