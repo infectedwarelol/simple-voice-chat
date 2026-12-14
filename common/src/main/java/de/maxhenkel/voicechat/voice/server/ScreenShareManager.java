@@ -220,6 +220,11 @@ public class ScreenShareManager {
         UUID uuid = player.getUUID();
         registry.unsubscribe(uuid);
         endStream(uuid, ScreenShareStreamPacket.EndReason.LEFT_GROUP);
+        if (oldGroup != null && registry.isCapable(uuid)) {
+            for (ScreenShareRegistry.Stream stream : registry.getStreamsInGroup(oldGroup)) {
+                NetManager.sendToClient(player, ScreenShareStreamPacket.ended(stream.owner(), ScreenShareStreamPacket.EndReason.LEFT_GROUP));
+            }
+        }
         if (newGroup != null && registry.isCapable(uuid)) {
             sendStreamsOfGroup(player, newGroup);
         }

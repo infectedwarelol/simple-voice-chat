@@ -1,5 +1,6 @@
 package de.maxhenkel.voicechat.voice.client;
 
+import de.maxhenkel.voicechat.voice.client.screenshare.ClientScreenShareManager;
 import de.maxhenkel.voicechat.Voicechat;
 import de.maxhenkel.voicechat.VoicechatClient;
 import de.maxhenkel.voicechat.debug.DebugOverlay;
@@ -40,6 +41,7 @@ public class ClientManager {
     private final CameraTracker cameraTracker;
     private final DebugOverlay debugOverlay;
     private final KeyEvents keyEvents;
+    private final ClientScreenShareManager screenShareManager;
     private final Minecraft minecraft;
     private boolean hasShownPermissionsMessage;
     private boolean serverCompatible;
@@ -53,6 +55,7 @@ public class ClientManager {
         cameraTracker = new CameraTracker();
         debugOverlay = new DebugOverlay();
         keyEvents = new KeyEvents();
+        screenShareManager = new ClientScreenShareManager();
         minecraft = Minecraft.getInstance();
 
         ClientCompatibilityManager.INSTANCE.onJoinWorld(this::onJoinWorld);
@@ -85,6 +88,7 @@ public class ClientManager {
             // Only ever call once for a world
             OnboardingManager.onJoinWorld();
             ClientNativeManager.onJoinWorld();
+            screenShareManager.sendHello();
         }
         playerStateManager.syncOwnState();
         if (client.getConnection() != null) {
@@ -125,6 +129,7 @@ public class ClientManager {
             ClientCompatibilityManager.INSTANCE.emitDisconnectedEvent();
         }
         hasShownPermissionsMessage = false;
+        screenShareManager.reset();
         Voicechat.LOGGER.info("Sending secret request to the server");
         ClientServerNetManager.sendToServer(new RequestSecretPacket(Voicechat.COMPATIBILITY_VERSION));
         client = new ClientVoicechat();
@@ -154,6 +159,7 @@ public class ClientManager {
 
     private void onDisconnect() {
         serverCompatible = false;
+        screenShareManager.reset();
         if (client != null) {
             client.close();
             client = null;
@@ -165,6 +171,7 @@ public class ClientManager {
         if (client != null) {
             client.tick();
         }
+        screenShareManager.tick();
     }
 
     private void onPublishServer(int port) {
@@ -213,6 +220,10 @@ public class ClientManager {
 
     public static ClientCategoryManager getCategoryManager() {
         return instance().categoryManager;
+    }
+
+    public static ClientScreenShareManager getScreenShareManager() {
+        return instance().screenShareManager;
     }
 
     public static PTTKeyHandler getPttKeyHandler() {

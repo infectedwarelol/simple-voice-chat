@@ -27,6 +27,10 @@ public class ScreenTileEncoder implements AutoCloseable {
     private int previousWidth;
     private int previousHeight;
     private int refreshCursor;
+    private int[] pendingFrame;
+    private int pendingWidth;
+    private int pendingHeight;
+    private int pendingRefreshCursor;
 
     public ScreenTileEncoder(float quality) {
         Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
@@ -70,9 +74,20 @@ public class ScreenTileEncoder implements AutoCloseable {
                 }
             }
         }
-        refreshCursor = (refreshStart + REFRESH_TILES_PER_FRAME) % tileCount;
-        storePrevious(argb, width, height);
+        pendingFrame = argb;
+        pendingWidth = width;
+        pendingHeight = height;
+        pendingRefreshCursor = (refreshStart + REFRESH_TILES_PER_FRAME) % tileCount;
         return units;
+    }
+
+    public void commit() {
+        if (pendingFrame == null) {
+            return;
+        }
+        storePrevious(pendingFrame, pendingWidth, pendingHeight);
+        refreshCursor = pendingRefreshCursor;
+        pendingFrame = null;
     }
 
     private boolean tileChanged(int[] argb, int width, int height, int tileX, int tileY) {
@@ -128,6 +143,7 @@ public class ScreenTileEncoder implements AutoCloseable {
     }
 
     public void reset() {
+        pendingFrame = null;
         previousFrame = new int[0];
         previousWidth = 0;
         previousHeight = 0;
