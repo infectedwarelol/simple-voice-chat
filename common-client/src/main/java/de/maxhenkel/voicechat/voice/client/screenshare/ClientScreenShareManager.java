@@ -248,6 +248,7 @@ public class ClientScreenShareManager {
         startingSession = null;
         if (session != null) {
             session.close();
+            session.getPreview().close();
             session = null;
         }
     }

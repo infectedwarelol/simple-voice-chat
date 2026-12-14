@@ -1,6 +1,6 @@
 package de.maxhenkel.voicechat.gui.screenshare;
 
-import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareViewer;
+import de.maxhenkel.voicechat.voice.client.screenshare.ScreenFrameSource;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.TextureResources;
@@ -17,7 +17,7 @@ public final class ScreenShareRenderer {
 
     }
 
-    public static void render(GuiGraphicsExtractor guiGraphics, Font font, @Nullable ScreenShareViewer viewer, int left, int top, int right, int bottom, boolean stretch, Component placeholder) {
+    public static void render(GuiGraphicsExtractor guiGraphics, Font font, @Nullable ScreenFrameSource viewer, int left, int top, int right, int bottom, boolean stretch, Component placeholder) {
         guiGraphics.fill(left, top, right, bottom, BACKGROUND_COLOR);
         TextureResources texture = viewer == null ? null : viewer.updateTexture();
         if (viewer == null || texture == null || !viewer.hasFrame() || viewer.getWidth() <= 0 || viewer.getHeight() <= 0) {
