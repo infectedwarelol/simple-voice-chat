@@ -5,6 +5,7 @@ public class FrameScaler {
     private int[] output;
     private int[] columnStarts;
     private int[] columnEnds;
+    private int preparedCropWidth;
 
     public int[] scale(int[] source, int sourceStride, int cropX, int cropY, int cropWidth, int cropHeight, int targetWidth, int targetHeight) {
         if (cropWidth <= 0 || cropHeight <= 0 || targetWidth <= 0 || targetHeight <= 0) {
@@ -25,39 +26,36 @@ public class FrameScaler {
         }
         prepareColumns(cropWidth, targetWidth);
         for (int targetY = 0; targetY < targetHeight; targetY++) {
-            int startY = (int) ((long) targetY * cropHeight / targetHeight);
-            int endY = Math.max(startY + 1, (int) ((long) (targetY + 1) * cropHeight / targetHeight));
+            int firstRow = (int) (((long) targetY * 4L + 1L) * cropHeight / (targetHeight * 4L));
+            int secondRow = Math.min(cropHeight - 1, (int) (((long) targetY * 4L + 3L) * cropHeight / (targetHeight * 4L)));
+            int firstOffset = (cropY + firstRow) * sourceStride + cropX;
+            int secondOffset = (cropY + secondRow) * sourceStride + cropX;
+            int outputOffset = targetY * targetWidth;
             for (int targetX = 0; targetX < targetWidth; targetX++) {
-                int startX = columnStarts[targetX];
-                int endX = columnEnds[targetX];
-                long red = 0L;
-                long green = 0L;
-                long blue = 0L;
-                for (int y = startY; y < endY; y++) {
-                    int rowOffset = (cropY + y) * sourceStride + cropX;
-                    for (int x = startX; x < endX; x++) {
-                        int pixel = source[rowOffset + x];
-                        red += (pixel >> 16) & 0xFF;
-                        green += (pixel >> 8) & 0xFF;
-                        blue += pixel & 0xFF;
-                    }
-                }
-                long count = (long) (endX - startX) * (endY - startY);
-                output[targetY * targetWidth + targetX] = 0xFF000000 | (int) (red / count) << 16 | (int) (green / count) << 8 | (int) (blue / count);
+                int left = columnStarts[targetX];
+                int right = columnEnds[targetX];
+                int topLeft = source[firstOffset + left];
+                int topRight = source[firstOffset + right];
+                int bottomLeft = source[secondOffset + left];
+                int bottomRight = source[secondOffset + right];
+                int red = ((topLeft >> 16) & 0xFF) + ((topRight >> 16) & 0xFF) + ((bottomLeft >> 16) & 0xFF) + ((bottomRight >> 16) & 0xFF);
+                int green = ((topLeft >> 8) & 0xFF) + ((topRight >> 8) & 0xFF) + ((bottomLeft >> 8) & 0xFF) + ((bottomRight >> 8) & 0xFF);
+                int blue = (topLeft & 0xFF) + (topRight & 0xFF) + (bottomLeft & 0xFF) + (bottomRight & 0xFF);
+                output[outputOffset + targetX] = 0xFF000000 | (red >> 2) << 16 | (green >> 2) << 8 | (blue >> 2);
             }
         }
         return output;
     }
 
     private void prepareColumns(int cropWidth, int targetWidth) {
-        if (columnStarts == null || columnStarts.length != targetWidth) {
+        if (columnStarts == null || columnStarts.length != targetWidth || preparedCropWidth != cropWidth) {
             columnStarts = new int[targetWidth];
             columnEnds = new int[targetWidth];
-        }
-        for (int targetX = 0; targetX < targetWidth; targetX++) {
-            int startX = (int) ((long) targetX * cropWidth / targetWidth);
-            columnStarts[targetX] = startX;
-            columnEnds[targetX] = Math.max(startX + 1, (int) ((long) (targetX + 1) * cropWidth / targetWidth));
+            preparedCropWidth = cropWidth;
+            for (int targetX = 0; targetX < targetWidth; targetX++) {
+                columnStarts[targetX] = (int) (((long) targetX * 4L + 1L) * cropWidth / (targetWidth * 4L));
+                columnEnds[targetX] = Math.min(cropWidth - 1, (int) (((long) targetX * 4L + 3L) * cropWidth / (targetWidth * 4L)));
+            }
         }
     }
 
