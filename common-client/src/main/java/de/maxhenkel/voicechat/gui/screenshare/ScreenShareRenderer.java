@@ -18,9 +18,9 @@ public final class ScreenShareRenderer {
     }
 
     public static void render(GuiGraphicsExtractor guiGraphics, Font font, @Nullable ScreenFrameSource viewer, int left, int top, int right, int bottom, boolean stretch, Component placeholder) {
-        guiGraphics.fill(left, top, right, bottom, BACKGROUND_COLOR);
         TextureResources texture = viewer == null ? null : viewer.updateTexture();
         if (viewer == null || texture == null || !viewer.hasFrame() || viewer.getWidth() <= 0 || viewer.getHeight() <= 0) {
+            guiGraphics.fill(left, top, right, bottom, BACKGROUND_COLOR);
             guiGraphics.centeredText(font, placeholder, (left + right) / 2, (top + bottom - font.lineHeight) / 2, TEXT_COLOR);
             return;
         }
@@ -35,6 +35,10 @@ public final class ScreenShareRenderer {
         }
         int x = left + (areaWidth - drawWidth) / 2;
         int y = top + (areaHeight - drawHeight) / 2;
+        guiGraphics.fill(left, top, right, y, BACKGROUND_COLOR);
+        guiGraphics.fill(left, y + drawHeight, right, bottom, BACKGROUND_COLOR);
+        guiGraphics.fill(left, y, x, y + drawHeight, BACKGROUND_COLOR);
+        guiGraphics.fill(x + drawWidth, y, right, y + drawHeight, BACKGROUND_COLOR);
         guiGraphics.blit(texture.textureView(), texture.sampler(), x, x + drawWidth, y, y + drawHeight, 0F, 1F, 0F, 1F);
     }
 

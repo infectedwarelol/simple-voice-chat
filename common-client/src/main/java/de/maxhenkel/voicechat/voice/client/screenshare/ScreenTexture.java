@@ -8,6 +8,8 @@ import org.lwjgl.system.MemoryUtil;
 
 import javax.annotation.Nullable;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ScreenTexture {
 
@@ -16,14 +18,17 @@ public class ScreenTexture {
     private NativeImage image;
     @Nullable
     private TextureResources texture;
+    private final List<NativeImage> retiredImages = new ArrayList<>();
+    private final List<TextureResources> retiredTextures = new ArrayList<>();
 
     public ScreenTexture(String name) {
         this.name = name;
     }
 
     public void upload(int[] argb, int width, int height) {
+        releaseRetired();
         if (image == null || texture == null || image.getWidth() != width || image.getHeight() != height) {
-            close();
+            retireCurrent();
             image = new NativeImage(width, height, false);
             copyPixels(argb, image);
             texture = TextureResources.from2dImage(() -> name, image, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
@@ -55,7 +60,30 @@ public class ScreenTexture {
         return image == null ? 0 : image.getHeight();
     }
 
+    private void retireCurrent() {
+        if (texture != null) {
+            retiredTextures.add(texture);
+            texture = null;
+        }
+        if (image != null) {
+            retiredImages.add(image);
+            image = null;
+        }
+    }
+
+    private void releaseRetired() {
+        for (TextureResources retired : retiredTextures) {
+            retired.close();
+        }
+        retiredTextures.clear();
+        for (NativeImage retired : retiredImages) {
+            retired.close();
+        }
+        retiredImages.clear();
+    }
+
     public void close() {
+        releaseRetired();
         if (texture != null) {
             texture.close();
             texture = null;
