@@ -1,142 +1,133 @@
 package de.maxhenkel.voicechat.voice.client.screenshare;
 
+import com.sun.jna.Platform;
+import de.maxhenkel.voicechat.Voicechat;
+import de.maxhenkel.voicechat.screenshare.FrameScaler;
+import de.maxhenkel.voicechat.voice.client.screenshare.capture.CaptureBackend;
+import de.maxhenkel.voicechat.voice.client.screenshare.capture.CaptureException;
+import de.maxhenkel.voicechat.voice.client.screenshare.capture.MacCaptureBackend;
+import de.maxhenkel.voicechat.voice.client.screenshare.capture.PortalCaptureBackend;
+import de.maxhenkel.voicechat.voice.client.screenshare.capture.WindowsCaptureBackend;
+import de.maxhenkel.voicechat.voice.client.screenshare.capture.X11CaptureBackend;
 import net.minecraft.network.chat.Component;
 
 import javax.annotation.Nullable;
-import java.awt.AWTException;
-import java.awt.Graphics2D;
-import java.awt.GraphicsDevice;
-import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.Robot;
-import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
-public class ScreenCapture {
+public class ScreenCapture implements AutoCloseable {
 
-    private final Robot robot;
-    private final Rectangle area;
-    private BufferedImage scaledImage;
+    private final CaptureBackend backend;
+    @Nullable
+    private final Rectangle region;
+    private final FrameScaler scaler;
 
-    private ScreenCapture(Robot robot, Rectangle area) {
-        this.robot = robot;
-        this.area = area;
+    private ScreenCapture(CaptureBackend backend, @Nullable Rectangle region) {
+        this.backend = backend;
+        this.region = region;
+        this.scaler = new FrameScaler();
     }
 
-    public static ScreenCapture create(ScreenCaptureSource source, int displayIndex, @Nullable Rectangle region) throws CaptureException {
-        Component unsupported = getUnsupportedReason(source);
-        if (unsupported != null) {
-            throw new CaptureException(unsupported);
+    public static ScreenCapture open(ScreenCaptureSource source, int displayIndex, @Nullable Rectangle region, BooleanSupplier cancelled) throws CaptureException {
+        String unsupportedKey = getUnsupportedKey(source);
+        if (unsupportedKey != null) {
+            throw new CaptureException(unsupportedKey);
         }
-        GraphicsDevice[] devices = getDevices();
-        if (devices.length == 0) {
-            throw new CaptureException(Component.translatable("message.voicechat.screen_share.no_display"));
-        }
-        GraphicsDevice device = devices[Math.clamp(displayIndex, 0, devices.length - 1)];
-        Rectangle bounds = device.getDefaultConfiguration().getBounds();
-        Rectangle area;
+        Rectangle cropRegion = null;
         if (source == ScreenCaptureSource.REGION) {
-            if (region == null || region.width <= 0 || region.height <= 0) {
-                throw new CaptureException(Component.translatable("message.voicechat.screen_share.invalid_region"));
+            if (region == null || region.x < 0 || region.y < 0 || region.width <= 0 || region.height <= 0) {
+                throw new CaptureException("message.voicechat.screen_share.invalid_region");
             }
-            area = new Rectangle(bounds.x + region.x, bounds.y + region.y, region.width, region.height).intersection(bounds);
-            if (area.isEmpty()) {
-                throw new CaptureException(Component.translatable("message.voicechat.screen_share.invalid_region"));
-            }
-        } else {
-            area = bounds;
+            cropRegion = new Rectangle(region);
         }
         try {
-            return new ScreenCapture(new Robot(device), area);
-        } catch (AWTException | SecurityException | IllegalArgumentException e) {
-            throw new CaptureException(Component.translatable("message.voicechat.screen_share.capture_failed", e.getMessage()));
+            return new ScreenCapture(openBackend(source, displayIndex, cancelled), cropRegion);
+        } catch (LinkageError e) {
+            Voicechat.LOGGER.error("Failed to load native screen capture", e);
+            throw new CaptureException("message.voicechat.screen_share.native_unavailable", String.valueOf(e.getMessage()));
         }
+    }
+
+    private static CaptureBackend openBackend(ScreenCaptureSource source, int displayIndex, BooleanSupplier cancelled) throws CaptureException {
+        if (Platform.isWindows()) {
+            return new WindowsCaptureBackend(displayIndex);
+        }
+        if (Platform.isMac()) {
+            return new MacCaptureBackend(displayIndex);
+        }
+        if (usesSystemPicker()) {
+            return new PortalCaptureBackend(source == ScreenCaptureSource.WINDOW, cancelled);
+        }
+        return new X11CaptureBackend(displayIndex);
+    }
+
+    public static boolean usesSystemPicker() {
+        return Platform.isX11() && !Platform.isMac() && PortalCaptureBackend.isWaylandSession();
     }
 
     @Nullable
     public static Component getUnsupportedReason(ScreenCaptureSource source) {
-        if (source == ScreenCaptureSource.WINDOW) {
-            return Component.translatable("message.voicechat.screen_share.unsupported_window");
+        String key = getUnsupportedKey(source);
+        return key == null ? null : Component.translatable(key);
+    }
+
+    @Nullable
+    private static String getUnsupportedKey(ScreenCaptureSource source) {
+        if (!Platform.isWindows() && !Platform.isMac() && !Platform.isX11()) {
+            return "message.voicechat.screen_share.unsupported_platform";
         }
-        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-        if (os.contains("mac")) {
-            return Component.translatable("message.voicechat.screen_share.unsupported_macos");
-        }
-        if (isWayland()) {
-            return Component.translatable("message.voicechat.screen_share.unsupported_wayland");
-        }
-        if (GraphicsEnvironment.isHeadless()) {
-            return Component.translatable("message.voicechat.screen_share.unsupported_headless");
+        if (source == ScreenCaptureSource.WINDOW && !usesSystemPicker()) {
+            return "message.voicechat.screen_share.unsupported_window";
         }
         return null;
     }
 
-    private static boolean isWayland() {
-        String sessionType = System.getenv("XDG_SESSION_TYPE");
-        return "wayland".equalsIgnoreCase(sessionType) || (System.getenv("WAYLAND_DISPLAY") != null && System.getenv("DISPLAY") == null);
-    }
-
-    private static GraphicsDevice[] getDevices() {
-        try {
-            return GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices();
-        } catch (RuntimeException e) {
-            return new GraphicsDevice[0];
-        }
-    }
-
     public static List<Rectangle> getDisplayBounds() {
-        if (GraphicsEnvironment.isHeadless()) {
+        try {
+            if (Platform.isWindows()) {
+                return WindowsCaptureBackend.getDisplayBounds();
+            }
+            if (Platform.isMac()) {
+                return MacCaptureBackend.getDisplayBounds();
+            }
+            if (usesSystemPicker()) {
+                return List.of();
+            }
+            return X11CaptureBackend.getDisplayBounds();
+        } catch (LinkageError | RuntimeException e) {
+            Voicechat.LOGGER.warn("Failed to list displays: {}", e.getMessage());
             return List.of();
         }
-        List<Rectangle> bounds = new ArrayList<>();
-        for (GraphicsDevice device : getDevices()) {
-            bounds.add(device.getDefaultConfiguration().getBounds());
-        }
-        return bounds;
     }
 
-    public CapturedFrame capture(int maxWidth, int maxHeight, double scaleFactor) {
-        BufferedImage capture = robot.createScreenCapture(area);
-        double scale = Math.min(1D, Math.min((double) maxWidth / area.width, (double) maxHeight / area.height)) * Math.clamp(scaleFactor, 0.1D, 1D);
-        int width = Math.max(1, (int) Math.round(area.width * scale));
-        int height = Math.max(1, (int) Math.round(area.height * scale));
-        if (scaledImage == null || scaledImage.getWidth() != width || scaledImage.getHeight() != height) {
-            scaledImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+    public CapturedFrame capture(int maxWidth, int maxHeight, double scaleFactor) throws CaptureException {
+        CaptureBackend.RawFrame frame = backend.grab();
+        int cropX = 0;
+        int cropY = 0;
+        int cropWidth = frame.width();
+        int cropHeight = frame.height();
+        if (region != null) {
+            Rectangle visible = region.intersection(new Rectangle(0, 0, frame.width(), frame.height()));
+            if (visible.isEmpty()) {
+                throw new CaptureException("message.voicechat.screen_share.invalid_region");
+            }
+            cropX = visible.x;
+            cropY = visible.y;
+            cropWidth = visible.width;
+            cropHeight = visible.height;
         }
-        Graphics2D graphics = scaledImage.createGraphics();
-        try {
-            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            graphics.drawImage(capture, 0, 0, width, height, null);
-        } finally {
-            graphics.dispose();
-        }
-        capture.flush();
-        return new CapturedFrame(((DataBufferInt) scaledImage.getRaster().getDataBuffer()).getData(), width, height);
+        int[] size = FrameScaler.fitSize(cropWidth, cropHeight, maxWidth, maxHeight, scaleFactor);
+        int[] pixels = scaler.scale(frame.argb(), frame.stride(), cropX, cropY, cropWidth, cropHeight, size[0], size[1]);
+        return new CapturedFrame(pixels, size[0], size[1]);
     }
 
-    public Rectangle getArea() {
-        return new Rectangle(area);
+    @Override
+    public void close() {
+        backend.close();
     }
 
     public record CapturedFrame(int[] argb, int width, int height) {
-    }
-
-    public static class CaptureException extends Exception {
-
-        private final Component reason;
-
-        public CaptureException(Component reason) {
-            super(reason.getString());
-            this.reason = reason;
-        }
-
-        public Component getReason() {
-            return reason;
-        }
     }
 
 }

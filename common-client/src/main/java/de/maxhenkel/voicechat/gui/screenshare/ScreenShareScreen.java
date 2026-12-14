@@ -99,10 +99,10 @@ public class ScreenShareScreen extends Screen {
         int y = height - MARGIN - CONTROLS_HEIGHT + 6;
         int x = MARGIN + 6;
         ScreenShareStreamPacket.Status ownStatus = manager.getOwnStatus();
-        boolean sharing = ownStatus != null;
+        boolean sharing = ownStatus != null || manager.isStarting();
 
         Button startStop = Button.builder(Component.translatable(sharing ? "gui.voicechat.screen_share.stop" : "gui.voicechat.screen_share.start"), pressed -> {
-            if (manager.getOwnStatus() != null) {
+            if (manager.getOwnStatus() != null || manager.isStarting()) {
                 manager.stopSharing();
             } else {
                 manager.startSharing();
@@ -122,7 +122,7 @@ public class ScreenShareScreen extends Screen {
             manager.setPaused(manager.getOwnStatus() != ScreenShareStreamPacket.Status.PAUSED);
             rebuildWidgets();
         }).bounds(x, y, 80, 20).build();
-        pause.active = sharing;
+        pause.active = ownStatus != null;
         addRenderableWidget(pause);
         x += 84;
 
@@ -209,7 +209,7 @@ public class ScreenShareScreen extends Screen {
     private String computeSignature() {
         ClientScreenShareManager manager = manager();
         ScreenShareViewer viewer = manager.getViewer();
-        return manager.getStreams() + "|" + (viewer == null ? "" : viewer.getOwner()) + "|" + manager.getOwnStatus() + "|" + manager.getSource() + "|" + (manager.getStartBlocker() == null);
+        return manager.getStreams() + "|" + (viewer == null ? "" : viewer.getOwner()) + "|" + manager.getOwnStatus() + "|" + manager.isStarting() + "|" + manager.getSource() + "|" + (manager.getStartBlocker() == null);
     }
 
     @Override
@@ -250,6 +250,9 @@ public class ScreenShareScreen extends Screen {
         if (status != null && session != null) {
             String key = status == ScreenShareStreamPacket.Status.PAUSED ? "gui.voicechat.screen_share.status_paused" : "gui.voicechat.screen_share.status_live";
             return Component.translatable(key, session.getCurrentFps(), Math.round(session.getCurrentScale() * 100D));
+        }
+        if (manager.isStarting()) {
+            return Component.translatable(ScreenCapture.usesSystemPicker() ? "gui.voicechat.screen_share.status_picking" : "gui.voicechat.screen_share.status_starting");
         }
         Component blocker = manager.getStartBlocker();
         return blocker != null ? blocker : Component.translatable("gui.voicechat.screen_share.status_ready");
