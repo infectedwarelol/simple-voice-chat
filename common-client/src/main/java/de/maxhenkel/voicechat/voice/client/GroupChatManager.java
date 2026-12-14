@@ -75,7 +75,7 @@ public class GroupChatManager {
                 int labelWidth = mc.font.width(LIVE_LABEL) + 2;
                 int labelHeight = mc.font.lineHeight;
                 guiGraphics.pose().pushMatrix();
-                guiGraphics.pose().translate((posX < 0 ? -5F : 5F) - labelWidth * LIVE_SCALE / 2F, (posY < 0 ? -1F : 9F) - labelHeight * LIVE_SCALE + 1F);
+                guiGraphics.pose().translate((posX < 0 ? -1F : 9F) - LIVE_FACE_OVERLAP, (posY < 0 ? -1F : 9F) - LIVE_FACE_OVERLAP);
                 guiGraphics.pose().scale(LIVE_SCALE, LIVE_SCALE);
                 guiGraphics.fill(0, 0, labelWidth, labelHeight, LIVE_COLOR);
                 guiGraphics.text(mc.font, LIVE_LABEL, 1, 1, 0xFFFFFFFF, false);
@@ -97,7 +97,8 @@ public class GroupChatManager {
     }
 
     private static final int LIVE_COLOR = 0xFFED4245;
-    private static final float LIVE_SCALE = 0.5F;
+    private static final float LIVE_SCALE = 0.35F;
+    private static final float LIVE_FACE_OVERLAP = 2F;
     private static final Component LIVE_LABEL = Component.translatable("gui.voicechat.screen_share.live");
 
     public static List<PlayerState> getGroupMembers() {
