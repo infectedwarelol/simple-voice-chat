@@ -5,8 +5,9 @@ import de.maxhenkel.voicechat.VoicechatClient;
 import de.maxhenkel.voicechat.gui.GameProfileUtils;
 import de.maxhenkel.voicechat.voice.common.PlayerState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -71,10 +72,14 @@ public class GroupChatManager {
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skin.body().texturePath(), posX < 0 ? -1 - 8 : 1, posY < 0 ? -1 - 8 : 1, 40, 8, 8, 8, 64, 64);
 
             if (ClientManager.getScreenShareManager().isSharing(state.getUuid())) {
-                int liveX = posX < 0 ? -4 : 6;
-                int liveY = posY < 0 ? -4 : 6;
-                guiGraphics.fill(liveX - 1, liveY - 1, liveX + 4, liveY + 4, 0xFF000000);
-                guiGraphics.fill(liveX, liveY, liveX + 3, liveY + 3, LIVE_COLOR);
+                int labelWidth = mc.font.width(LIVE_LABEL) + 2;
+                int labelHeight = mc.font.lineHeight;
+                guiGraphics.pose().pushMatrix();
+                guiGraphics.pose().translate((posX < 0 ? -5F : 5F) - labelWidth * LIVE_SCALE / 2F, (posY < 0 ? -1F : 9F) - labelHeight * LIVE_SCALE + 1F);
+                guiGraphics.pose().scale(LIVE_SCALE, LIVE_SCALE);
+                guiGraphics.fill(0, 0, labelWidth, labelHeight, LIVE_COLOR);
+                guiGraphics.text(mc.font, LIVE_LABEL, 1, 1, 0xFFFFFFFF, false);
+                guiGraphics.pose().popMatrix();
             }
 
             if (state.isDisabledOrForceDisabled()) {
@@ -92,6 +97,8 @@ public class GroupChatManager {
     }
 
     private static final int LIVE_COLOR = 0xFFED4245;
+    private static final float LIVE_SCALE = 0.5F;
+    private static final Component LIVE_LABEL = Component.translatable("gui.voicechat.screen_share.live");
 
     public static List<PlayerState> getGroupMembers() {
         return getGroupMembers(true);
