@@ -276,10 +276,7 @@
   "message.voicechat.screen_share.no_display": "No display found",
   "message.voicechat.screen_share.invalid_region": "The selected region is outside the display",
   "message.voicechat.screen_share.capture_failed": "Screen capture failed: %s",
-  "message.voicechat.screen_share.unsupported_window": "Sharing a single window is not supported yet",
-  "message.voicechat.screen_share.unsupported_macos": "Screen capture is not supported on macOS yet",
-  "message.voicechat.screen_share.unsupported_wayland": "Screen capture is not supported on Wayland",
-  "message.voicechat.screen_share.unsupported_headless": "Screen capture is not available in this Java environment",
+  "message.voicechat.screen_share.unsupported_window": "Sharing a single window is only supported on Linux Wayland",
   "message.voicechat.screen_share.reason.none": "Unknown reason",
   "message.voicechat.screen_share.reason.stopped": "Stopped",
   "message.voicechat.screen_share.reason.left_group": "You left the group",
@@ -288,5 +285,13 @@
   "message.voicechat.screen_share.reason.disabled": "Screen sharing is disabled",
   "message.voicechat.screen_share.reason.group_limit": "Too many people are already sharing in this group",
   "message.voicechat.screen_share.reason.not_in_group": "Not in a group",
-  "message.voicechat.screen_share.reason.not_connected": "Not connected to voice chat"
+  "message.voicechat.screen_share.reason.not_connected": "Not connected to voice chat",
+  "gui.voicechat.screen_share.status_starting": "Starting screen capture...",
+  "gui.voicechat.screen_share.status_picking": "Choose what to share in the system dialog",
+  "message.voicechat.screen_share.unsupported_platform": "Screen capture is not supported on this operating system",
+  "message.voicechat.screen_share.native_unavailable": "Screen capture library not available: %s",
+  "message.voicechat.screen_share.portal_cancelled": "Screen selection was cancelled",
+  "message.voicechat.screen_share.portal_failed": "The system screen capture portal failed: %s",
+  "message.voicechat.screen_share.portal_ended": "The system stopped the screen capture",
+  "message.voicechat.screen_share.macos_permission": "Allow Minecraft to record the screen in System Settings > Privacy & Security > Screen Recording, then restart the game"
 }
