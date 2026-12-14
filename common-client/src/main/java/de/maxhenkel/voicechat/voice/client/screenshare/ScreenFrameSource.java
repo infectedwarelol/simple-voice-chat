@@ -1,13 +1,13 @@
 package de.maxhenkel.voicechat.voice.client.screenshare;
 
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 
 import javax.annotation.Nullable;
 
 public interface ScreenFrameSource {
 
     @Nullable
-    TextureResources updateTexture();
+    DynamicTexture updateTexture();
 
     boolean hasFrame();
 

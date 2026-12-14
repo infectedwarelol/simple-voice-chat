@@ -1,9 +1,7 @@
 package de.maxhenkel.voicechat.voice.client.screenshare;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import org.lwjgl.system.MemoryUtil;
 
 import javax.annotation.Nullable;
@@ -15,11 +13,8 @@ public class ScreenTexture {
 
     private final String name;
     @Nullable
-    private NativeImage image;
-    @Nullable
-    private TextureResources texture;
-    private final List<NativeImage> retiredImages = new ArrayList<>();
-    private final List<TextureResources> retiredTextures = new ArrayList<>();
+    private DynamicTexture texture;
+    private final List<DynamicTexture> retiredTextures = new ArrayList<>();
 
     public ScreenTexture(String name) {
         this.name = name;
@@ -27,14 +22,15 @@ public class ScreenTexture {
 
     public void upload(int[] argb, int width, int height) {
         releaseRetired();
-        if (image == null || texture == null || image.getWidth() != width || image.getHeight() != height) {
+        NativeImage image = texture == null ? null : texture.getPixels();
+        if (image == null || image.getWidth() != width || image.getHeight() != height) {
             retireCurrent();
             image = new NativeImage(width, height, false);
             copyPixels(argb, image);
-            texture = TextureResources.from2dImage(() -> name, image, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            texture = new DynamicTexture(() -> name, image);
         } else {
             copyPixels(argb, image);
-            image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
+            texture.upload();
         }
     }
 
@@ -48,15 +44,17 @@ public class ScreenTexture {
     }
 
     @Nullable
-    public TextureResources getTexture() {
+    public DynamicTexture getTexture() {
         return texture;
     }
 
     public int getWidth() {
+        NativeImage image = texture == null ? null : texture.getPixels();
         return image == null ? 0 : image.getWidth();
     }
 
     public int getHeight() {
+        NativeImage image = texture == null ? null : texture.getPixels();
         return image == null ? 0 : image.getHeight();
     }
 
@@ -65,21 +63,13 @@ public class ScreenTexture {
             retiredTextures.add(texture);
             texture = null;
         }
-        if (image != null) {
-            retiredImages.add(image);
-            image = null;
-        }
     }
 
     private void releaseRetired() {
-        for (TextureResources retired : retiredTextures) {
+        for (DynamicTexture retired : retiredTextures) {
             retired.close();
         }
         retiredTextures.clear();
-        for (NativeImage retired : retiredImages) {
-            retired.close();
-        }
-        retiredImages.clear();
     }
 
     public void close() {
@@ -87,10 +77,6 @@ public class ScreenTexture {
         if (texture != null) {
             texture.close();
             texture = null;
-        }
-        if (image != null) {
-            image.close();
-            image = null;
         }
     }
 
