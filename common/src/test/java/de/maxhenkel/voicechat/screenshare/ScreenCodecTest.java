@@ -63,6 +63,7 @@ class ScreenCodecTest {
         try (ScreenTileEncoder encoder = new ScreenTileEncoder(0.8F)) {
             int[] frame = solidFrame(0xFF101010);
             encoder.encode(frame, WIDTH, HEIGHT, 1, true);
+            encoder.commit();
             assertEquals(2, encoder.encode(frame, WIDTH, HEIGHT, 2, false).size());
         }
     }
@@ -72,10 +73,21 @@ class ScreenCodecTest {
         try (ScreenTileEncoder encoder = new ScreenTileEncoder(0.8F)) {
             int[] frame = solidFrame(0xFF101010);
             encoder.encode(frame, WIDTH, HEIGHT, 1, true);
+            encoder.commit();
             encoder.encode(frame, WIDTH, HEIGHT, 2, false);
+            encoder.commit();
             frame[0] = 0xFFFFFFFF;
             List<byte[]> units = encoder.encode(frame, WIDTH, HEIGHT, 3, false);
             assertTrue(units.size() <= 3);
+        }
+    }
+
+    @Test
+    void uncommittedFrameIsResentInFull() throws IOException {
+        try (ScreenTileEncoder encoder = new ScreenTileEncoder(0.8F)) {
+            int[] frame = solidFrame(0xFF101010);
+            encoder.encode(frame, WIDTH, HEIGHT, 1, true);
+            assertEquals(TILE_COUNT, encoder.encode(frame, WIDTH, HEIGHT, 2, false).size());
         }
     }
 

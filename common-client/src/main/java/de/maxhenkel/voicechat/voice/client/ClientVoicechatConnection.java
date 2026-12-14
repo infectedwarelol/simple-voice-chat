@@ -120,6 +120,8 @@ public class ClientVoicechatConnection extends Thread {
                     }
                 } else if (in.getPacket() instanceof SoundPacket packet) {
                     client.processSoundPacket(packet);
+                } else if (in.getPacket() instanceof ScreenRelayPacket packet) {
+                    ClientManager.getScreenShareManager().onRelayPacket(packet);
                 } else if (in.getPacket() instanceof PingPacket packet) {
                     Voicechat.LOGGER.info("Received ping {}, sending pong...", packet.getId());
                     sendToServer(new NetworkMessage(packet));
@@ -172,6 +174,21 @@ public class ClientVoicechatConnection extends Thread {
                 Voicechat.LOGGER.error("Voice chat connection failed during initialization");
             }
             disconnect();
+            return false;
+        }
+    }
+
+    public boolean sendScreenToServer(ScreenFramePacket packet) {
+        if (!isInitialized() || !isConnected()) {
+            return false;
+        }
+        try {
+            socket.send(ClientNetworkMessage.writeClient(this, new NetworkMessage(packet), NetworkMessage.SCREEN_MAGIC_BYTE), new InetSocketAddress(address, data.getServerPort()));
+            return true;
+        } catch (Exception e) {
+            CooldownTimer.run("screen_share_send_failed", () -> {
+                Voicechat.LOGGER.warn("Failed to send screen share packet: {}", e.getMessage());
+            });
             return false;
         }
     }
