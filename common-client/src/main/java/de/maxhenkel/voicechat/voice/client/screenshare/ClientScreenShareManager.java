@@ -310,6 +310,9 @@ public class ClientScreenShareManager {
     }
 
     public boolean isSharing(UUID player) {
+        if (ownStatus != null && minecraft.player != null && minecraft.player.getUUID().equals(player)) {
+            return true;
+        }
         return streams.containsKey(player);
     }
 

@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.data.AtlasIds;
+import de.maxhenkel.voicechat.net.ScreenShareStreamPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -88,9 +89,31 @@ public class RenderEvents {
         if (manager.getGroupID() != null && VoicechatClient.CLIENT_CONFIG.showGroupHud.get()) {
             GroupChatManager.renderIcons(guiGraphics);
         }
+
+        renderLiveBadge(guiGraphics);
     }
 
-    private void renderIcon(GuiGraphics guiGraphics, Identifier texture) {
+    private void renderLiveBadge(GuiGraphicsExtractor guiGraphics) {
+        if (ClientManager.getScreenShareManager().getOwnStatus() == null) {
+            return;
+        }
+        boolean paused = ClientManager.getScreenShareManager().getOwnStatus() == ScreenShareStreamPacket.Status.PAUSED;
+        Component label = paused ? LIVE_PAUSED_LABEL : LIVE_LABEL;
+        int textWidth = minecraft.font.width(label);
+        int badgeWidth = textWidth + 6;
+        int badgeHeight = minecraft.font.lineHeight + 3;
+        int x = minecraft.getWindow().getGuiScaledWidth() / 2 - badgeWidth / 2;
+        int y = 4;
+        guiGraphics.fill(x, y, x + badgeWidth, y + badgeHeight, paused ? LIVE_PAUSED_COLOR : LIVE_COLOR);
+        guiGraphics.text(minecraft.font, label, x + 3, y + 2, 0xFFFFFFFF, false);
+    }
+
+    private static final Component LIVE_LABEL = Component.translatable("gui.voicechat.screen_share.live");
+    private static final Component LIVE_PAUSED_LABEL = Component.translatable("gui.voicechat.screen_share.live_paused");
+    private static final int LIVE_COLOR = 0xFFED4245;
+    private static final int LIVE_PAUSED_COLOR = 0xFF747F8D;
+
+    private void renderIcon(GuiGraphicsExtractor guiGraphics, Identifier texture) {
         guiGraphics.pose().pushMatrix();
         int posX = VoicechatClient.CLIENT_CONFIG.hudIconPosX.get();
         int posY = VoicechatClient.CLIENT_CONFIG.hudIconPosY.get();
