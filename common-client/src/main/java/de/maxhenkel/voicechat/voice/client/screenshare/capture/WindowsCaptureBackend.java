@@ -1,12 +1,17 @@
 package de.maxhenkel.voicechat.voice.client.screenshare.capture;
 
+import com.sun.jna.Library;
 import com.sun.jna.Memory;
+import com.sun.jna.Native;
+import com.sun.jna.Pointer;
+import com.sun.jna.Structure;
 import com.sun.jna.platform.win32.GDI32;
 import com.sun.jna.platform.win32.User32;
 import com.sun.jna.platform.win32.WinDef;
 import com.sun.jna.platform.win32.WinGDI;
 import com.sun.jna.platform.win32.WinNT;
 import com.sun.jna.platform.win32.WinUser;
+import com.sun.jna.win32.W32APIOptions;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
@@ -15,6 +20,8 @@ import java.util.List;
 public class WindowsCaptureBackend implements CaptureBackend {
 
     private static final int CAPTUREBLT = 0x40000000;
+    private static final int CURSOR_SHOWING = 1;
+    private static final int DI_NORMAL = 3;
 
     private final Rectangle area;
     private final WinDef.HDC screenContext;
@@ -69,12 +76,36 @@ public class WindowsCaptureBackend implements CaptureBackend {
         if (!GDI32.INSTANCE.BitBlt(memoryContext, 0, 0, area.width, area.height, screenContext, area.x, area.y, GDI32.SRCCOPY | CAPTUREBLT)) {
             throw new CaptureException("message.voicechat.screen_share.capture_failed", "BitBlt");
         }
+        drawCursor();
         int lines = GDI32.INSTANCE.GetDIBits(memoryContext, bitmap, 0, area.height, pixelMemory, bitmapInfo, WinGDI.DIB_RGB_COLORS);
         if (lines != area.height) {
             throw new CaptureException("message.voicechat.screen_share.capture_failed", "GetDIBits");
         }
         pixelMemory.read(0L, pixels, 0, pixels.length);
         return new RawFrame(pixels, area.width, area.height, area.width);
+    }
+
+    private void drawCursor() {
+        CursorUser32.CURSORINFO cursorInfo = new CursorUser32.CURSORINFO();
+        cursorInfo.cbSize = cursorInfo.size();
+        if (!CursorUser32.INSTANCE.GetCursorInfo(cursorInfo) || (cursorInfo.flags & CURSOR_SHOWING) == 0 || cursorInfo.hCursor == null) {
+            return;
+        }
+        WinDef.HICON icon = new WinDef.HICON(cursorInfo.hCursor);
+        WinGDI.ICONINFO iconInfo = new WinGDI.ICONINFO();
+        int hotspotX = 0;
+        int hotspotY = 0;
+        if (User32.INSTANCE.GetIconInfo(icon, iconInfo)) {
+            hotspotX = iconInfo.xHotspot;
+            hotspotY = iconInfo.yHotspot;
+            if (iconInfo.hbmMask != null) {
+                GDI32.INSTANCE.DeleteObject(iconInfo.hbmMask);
+            }
+            if (iconInfo.hbmColor != null) {
+                GDI32.INSTANCE.DeleteObject(iconInfo.hbmColor);
+            }
+        }
+        CursorUser32.INSTANCE.DrawIconEx(memoryContext, cursorInfo.x - hotspotX - area.x, cursorInfo.y - hotspotY - area.y, icon, 0, 0, 0, null, DI_NORMAL);
     }
 
     @Override
@@ -94,6 +125,24 @@ public class WindowsCaptureBackend implements CaptureBackend {
         }
         if (screenContext != null) {
             User32.INSTANCE.ReleaseDC(null, screenContext);
+        }
+    }
+
+    interface CursorUser32 extends Library {
+
+        CursorUser32 INSTANCE = Native.load("user32", CursorUser32.class, W32APIOptions.DEFAULT_OPTIONS);
+
+        boolean GetCursorInfo(CURSORINFO cursorInfo);
+
+        boolean DrawIconEx(WinDef.HDC context, int x, int y, WinDef.HICON icon, int width, int height, int step, Pointer brush, int flags);
+
+        @Structure.FieldOrder({"cbSize", "flags", "hCursor", "x", "y"})
+        class CURSORINFO extends Structure {
+            public int cbSize;
+            public int flags;
+            public Pointer hCursor;
+            public int x;
+            public int y;
         }
     }
 
