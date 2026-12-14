@@ -133,7 +133,7 @@ public class ScreenShareManager {
             NetManager.sendToClient(player, ScreenShareStreamPacket.ended(owner, mapFailure(result.failure())));
             return;
         }
-        ingressBudgets.put(owner, new ByteBudget(maxIngressBytesPerSecond()));
+        ingressBudgets.put(owner, new ByteBudget(maxIngressBytesPerSecond(), INGRESS_BURST_SECONDS));
         broadcastStream(result.stream());
     }
 
@@ -334,6 +334,8 @@ public class ScreenShareManager {
     private static int clampFps(int fps) {
         return Math.clamp(fps, 1, Voicechat.SERVER_CONFIG.screenShareMaxFps.get());
     }
+
+    private static final double INGRESS_BURST_SECONDS = 4D;
 
     private static long maxIngressBytesPerSecond() {
         return (long) (Voicechat.SERVER_CONFIG.screenShareMaxBitrateKbps.get() * 1000L / BITS_PER_BYTE * INGRESS_TOLERANCE);

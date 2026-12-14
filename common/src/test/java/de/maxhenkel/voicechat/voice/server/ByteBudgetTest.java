@@ -29,4 +29,24 @@ class ByteBudgetTest {
         assertFalse(budget.tryConsume(1));
     }
 
+    @Test
+    void forcedConsumeCreatesDebtThatBlocksUntilRepaid() {
+        AtomicLong clock = new AtomicLong();
+        ByteBudget budget = new ByteBudget(1000L, clock::get);
+        budget.forceConsume(2500);
+        assertTrue(budget.isInDebt());
+        assertFalse(budget.tryConsume(1));
+        clock.addAndGet(2_000_000_000L);
+        assertFalse(budget.isInDebt());
+        assertTrue(budget.tryConsume(1));
+    }
+
+    @Test
+    void burstSecondsRaisesCap() {
+        AtomicLong clock = new AtomicLong();
+        ByteBudget budget = new ByteBudget(1000L, 4D, clock::get);
+        assertTrue(budget.tryConsume(4000));
+        assertFalse(budget.tryConsume(1));
+    }
+
 }

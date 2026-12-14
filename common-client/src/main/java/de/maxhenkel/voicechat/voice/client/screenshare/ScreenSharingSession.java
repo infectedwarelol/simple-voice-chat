@@ -97,7 +97,15 @@ public class ScreenSharingSession extends Thread {
                 boolean keyframe = keyframeRequested.getAndSet(false) || frameStart - lastKeyframeNanos > KEYFRAME_INTERVAL_NANOS;
                 ScreenCapture.CapturedFrame frame = capture.capture(maxWidth, maxHeight, scale);
                 List<byte[]> units = encoder.encode(frame.argb(), frame.width(), frame.height(), frameSequence++, keyframe);
-                if (budget.tryConsume(estimateSize(units))) {
+                int size = estimateSize(units);
+                boolean sendable;
+                if (keyframe && !budget.isInDebt()) {
+                    budget.forceConsume(size);
+                    sendable = true;
+                } else {
+                    sendable = budget.tryConsume(size);
+                }
+                if (sendable) {
                     send(connection, units, keyframe);
                     encoder.commit();
                     if (keyframe) {
@@ -108,7 +116,7 @@ public class ScreenSharingSession extends Thread {
                     if (keyframe) {
                         keyframeRequested.set(true);
                     }
-                    if (++consecutiveDrops >= MAX_CONSECUTIVE_DROPS) {
+                    if (!budget.isInDebt() && ++consecutiveDrops >= MAX_CONSECUTIVE_DROPS) {
                         stepDown(frameStart);
                         consecutiveDrops = 0;
                     }
