@@ -301,5 +301,7 @@
   "gui.voicechat.screen_share.live_now": "LIVE NOW",
   "gui.voicechat.screen_share.paused_badge": "PAUSED",
   "gui.voicechat.screen_share.you": "You",
-  "gui.voicechat.screen_share.status_paused_short": "Your stream is paused"
+  "gui.voicechat.screen_share.status_paused_short": "Your stream is paused",
+  "gui.voicechat.screen_share.sharing_title": "You are sharing your screen",
+  "gui.voicechat.screen_share.sharing_hint": "Your group sees your screen live"
 }
