@@ -252,7 +252,7 @@
   "gui.voicechat.screen_share.quality.low": "Low",
   "gui.voicechat.screen_share.quality.medium": "Medium",
   "gui.voicechat.screen_share.quality.high": "High",
-  "gui.voicechat.screen_share.quality_tooltip": "Low: 480p 5 FPS, Medium: 720p 10 FPS, High: 1080p 15 FPS. The server may limit this further.",
+  "gui.voicechat.screen_share.quality_tooltip": "Low: 480p, Medium: 720p, High: 1080p, all at 60 FPS. Resolution drops first when bandwidth is tight. The server may limit this further.",
   "gui.voicechat.screen_share.region_x": "Region X",
   "gui.voicechat.screen_share.region_y": "Region Y",
   "gui.voicechat.screen_share.region_width": "Region width",
