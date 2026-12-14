@@ -14,6 +14,7 @@ import de.maxhenkel.voicechat.net.ScreenShareSubscribePacket;
 import de.maxhenkel.voicechat.voice.client.ClientManager;
 import de.maxhenkel.voicechat.voice.client.ClientVoicechat;
 import de.maxhenkel.voicechat.voice.client.ClientVoicechatConnection;
+import de.maxhenkel.voicechat.voice.client.screenshare.capture.CaptureException;
 import de.maxhenkel.voicechat.voice.common.PlayerState;
 import de.maxhenkel.voicechat.voice.common.ScreenRelayPacket;
 import de.maxhenkel.voicechat.voice.server.ScreenShareManager;
@@ -42,6 +43,8 @@ public class ClientScreenShareManager {
     private volatile ScreenShareViewer viewer;
     @Nullable
     private ScreenSharingSession session;
+    @Nullable
+    private ScreenSharingSession startingSession;
     @Nullable
     private ScreenShareStreamPacket.Status ownStatus;
     private ScreenCaptureSource source;
@@ -129,7 +132,9 @@ public class ClientScreenShareManager {
             Exception failure = currentSession.pollFailure();
             if (failure != null || !currentSession.isRunning()) {
                 stopSharing();
-                if (failure != null) {
+                if (failure instanceof CaptureException captureException) {
+                    notify(Component.translatable(captureException.getTranslationKey(), captureException.getArguments()));
+                } else if (failure != null) {
                     notify(Component.translatable("message.voicechat.screen_share.capture_failed", String.valueOf(failure.getMessage())));
                 }
             }
@@ -186,24 +191,29 @@ public class ClientScreenShareManager {
         int maxHeight = Math.min(quality.getHeight(), currentConfig.getMaxHeight());
         int fps = Math.min(quality.getFps(), currentConfig.getMaxFps());
         int bitrate = Math.min(quality.getBitrateKbps(), currentConfig.getMaxBitrateKbps());
-        ScreenCapture capture;
-        try {
-            capture = ScreenCapture.create(source, displayIndex, region);
-        } catch (ScreenCapture.CaptureException e) {
-            notify(e.getReason());
-            return false;
-        }
-        Rectangle area = capture.getArea();
-        double scale = Math.min(1D, Math.min((double) maxWidth / area.width, (double) maxHeight / area.height));
-        int width = Math.max(1, (int) Math.round(area.width * scale));
-        int height = Math.max(1, (int) Math.round(area.height * scale));
-
-        session = new ScreenSharingSession(capture, ClientScreenShareManager::currentConnection, maxWidth, maxHeight, fps, bitrate, quality.getJpegQuality());
-        session.start();
-        ownStatus = ScreenShareStreamPacket.Status.ACTIVE;
-        ClientServerNetManager.sendToServer(new ScreenShareControlPacket(ScreenShareControlPacket.Action.START, width, height, fps));
-        Voicechat.LOGGER.info("Started screen share ({}x{} at {} fps, {} kbps)", width, height, fps, bitrate);
+        ScreenSharingSession newSession = new ScreenSharingSession(source, displayIndex, region, (width, height) -> minecraft.execute(() -> onCaptureStarted(width, height, fps, bitrate)), ClientScreenShareManager::currentConnection, maxWidth, maxHeight, fps, bitrate, quality.getJpegQuality());
+        session = newSession;
+        startingSession = newSession;
+        newSession.start();
         return true;
+    }
+
+    private void onCaptureStarted(int width, int height, int fps, int bitrate) {
+        ScreenSharingSession currentSession = session;
+        if (currentSession == null || currentSession != startingSession) {
+            return;
+        }
+        startingSession = null;
+        ownStatus = currentSession.isPaused() ? ScreenShareStreamPacket.Status.PAUSED : ScreenShareStreamPacket.Status.ACTIVE;
+        ClientServerNetManager.sendToServer(new ScreenShareControlPacket(ScreenShareControlPacket.Action.START, width, height, fps));
+        if (currentSession.isPaused()) {
+            ClientServerNetManager.sendToServer(new ScreenShareControlPacket(ScreenShareControlPacket.Action.PAUSE, 0, 0, 0));
+        }
+        Voicechat.LOGGER.info("Started screen share ({}x{} at {} fps, {} kbps)", width, height, fps, bitrate);
+    }
+
+    public boolean isStarting() {
+        return startingSession != null;
     }
 
     @Nullable
@@ -227,11 +237,15 @@ public class ClientScreenShareManager {
             return;
         }
         currentSession.setPaused(paused);
+        if (startingSession == currentSession) {
+            return;
+        }
         ownStatus = paused ? ScreenShareStreamPacket.Status.PAUSED : ScreenShareStreamPacket.Status.ACTIVE;
         ClientServerNetManager.sendToServer(new ScreenShareControlPacket(paused ? ScreenShareControlPacket.Action.PAUSE : ScreenShareControlPacket.Action.RESUME, 0, 0, 0));
     }
 
     private void stopSession() {
+        startingSession = null;
         if (session != null) {
             session.close();
             session = null;
