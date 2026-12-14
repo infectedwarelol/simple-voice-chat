@@ -32,6 +32,7 @@ public class ScreenSharingSession extends Thread {
     @Nullable
     private final Rectangle region;
     private final BiConsumer<Integer, Integer> startListener;
+    private final LocalScreenPreview preview;
     private final Supplier<ClientVoicechatConnection> connectionSupplier;
     private final int maxWidth;
     private final int maxHeight;
@@ -54,6 +55,7 @@ public class ScreenSharingSession extends Thread {
         this.displayIndex = displayIndex;
         this.region = region == null ? null : new Rectangle(region);
         this.startListener = startListener;
+        this.preview = new LocalScreenPreview();
         this.connectionSupplier = connectionSupplier;
         this.maxWidth = maxWidth;
         this.maxHeight = maxHeight;
@@ -81,6 +83,7 @@ public class ScreenSharingSession extends Thread {
             if (!running) {
                 return;
             }
+            preview.offer(firstFrame.argb(), firstFrame.width(), firstFrame.height());
             startListener.accept(firstFrame.width(), firstFrame.height());
             while (running) {
                 long frameStart = System.nanoTime();
@@ -96,6 +99,7 @@ public class ScreenSharingSession extends Thread {
                 stepUpIfStable(frameStart);
                 boolean keyframe = keyframeRequested.getAndSet(false) || frameStart - lastKeyframeNanos > KEYFRAME_INTERVAL_NANOS;
                 ScreenCapture.CapturedFrame frame = capture.capture(maxWidth, maxHeight, scale);
+                preview.offer(frame.argb(), frame.width(), frame.height());
                 List<byte[]> units = encoder.encode(frame.argb(), frame.width(), frame.height(), frameSequence++, keyframe);
                 int size = estimateSize(units);
                 boolean sendable;
@@ -171,10 +175,10 @@ public class ScreenSharingSession extends Thread {
 
     private void stepDown(long now) {
         lastStepDownNanos = now;
-        if (fps > MIN_FPS) {
-            fps = Math.max(MIN_FPS, fps * 3 / 4);
-        } else {
+        if (scale > MIN_SCALE) {
             scale = Math.max(MIN_SCALE, scale * 0.85D);
+        } else if (fps > MIN_FPS) {
+            fps = Math.max(MIN_FPS, fps * 3 / 4);
         }
     }
 
@@ -183,10 +187,10 @@ public class ScreenSharingSession extends Thread {
             return;
         }
         lastStepDownNanos = now;
-        if (scale < 1D) {
-            scale = Math.min(1D, scale / 0.85D);
-        } else if (fps < targetFps) {
+        if (fps < targetFps) {
             fps = Math.min(targetFps, fps + 1);
+        } else if (scale < 1D) {
+            scale = Math.min(1D, scale / 0.85D);
         }
     }
 
@@ -208,6 +212,10 @@ public class ScreenSharingSession extends Thread {
     @Nullable
     public Exception pollFailure() {
         return failure.getAndSet(null);
+    }
+
+    public LocalScreenPreview getPreview() {
+        return preview;
     }
 
     public int getCurrentFps() {
