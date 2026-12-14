@@ -307,14 +307,20 @@ public class PlayerStateManager {
 
     public void setGroup(ServerPlayer player, @Nullable UUID group) {
         PlayerState state;
+        UUID oldGroup;
         synchronized (this) {
             state = states.get(player.getUUID());
             if (state == null) {
                 return;
             }
+            oldGroup = state.getGroup();
             state.setGroup(group);
         }
         broadcastState(player, state);
+        ScreenShareManager screenShareManager = voicechatServer.getScreenShareManager();
+        if (screenShareManager != null) {
+            screenShareManager.onGroupChanged(player, oldGroup, group);
+        }
         Voicechat.LOGGER.debug("Setting group of {}: {}", player.getName().getString(), state);
     }
 
