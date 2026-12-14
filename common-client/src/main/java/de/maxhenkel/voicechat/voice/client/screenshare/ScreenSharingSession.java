@@ -9,9 +9,11 @@ import de.maxhenkel.voicechat.voice.common.ScreenFramePacket;
 import de.maxhenkel.voicechat.voice.server.ByteBudget;
 
 import javax.annotation.Nullable;
+import java.awt.Rectangle;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 public class ScreenSharingSession extends Thread {
@@ -25,7 +27,11 @@ public class ScreenSharingSession extends Thread {
     private static final int MAX_CONSECUTIVE_DROPS = 3;
     private static final long BITS_PER_BYTE = 8L;
 
-    private final ScreenCapture capture;
+    private final ScreenCaptureSource source;
+    private final int displayIndex;
+    @Nullable
+    private final Rectangle region;
+    private final BiConsumer<Integer, Integer> startListener;
     private final Supplier<ClientVoicechatConnection> connectionSupplier;
     private final int maxWidth;
     private final int maxHeight;
@@ -43,8 +49,11 @@ public class ScreenSharingSession extends Thread {
     private int unitId;
     private long lastKeyframeNanos;
 
-    public ScreenSharingSession(ScreenCapture capture, Supplier<ClientVoicechatConnection> connectionSupplier, int maxWidth, int maxHeight, int fps, int bitrateKbps, float jpegQuality) {
-        this.capture = capture;
+    public ScreenSharingSession(ScreenCaptureSource source, int displayIndex, @Nullable Rectangle region, BiConsumer<Integer, Integer> startListener, Supplier<ClientVoicechatConnection> connectionSupplier, int maxWidth, int maxHeight, int fps, int bitrateKbps, float jpegQuality) {
+        this.source = source;
+        this.displayIndex = displayIndex;
+        this.region = region == null ? null : new Rectangle(region);
+        this.startListener = startListener;
         this.connectionSupplier = connectionSupplier;
         this.maxWidth = maxWidth;
         this.maxHeight = maxHeight;
@@ -66,7 +75,13 @@ public class ScreenSharingSession extends Thread {
     @Override
     public void run() {
         int consecutiveDrops = 0;
-        try (ScreenTileEncoder encoder = new ScreenTileEncoder(jpegQuality)) {
+        try (ScreenCapture capture = ScreenCapture.open(source, displayIndex, region, () -> !running);
+             ScreenTileEncoder encoder = new ScreenTileEncoder(jpegQuality)) {
+            ScreenCapture.CapturedFrame firstFrame = capture.capture(maxWidth, maxHeight, 1D);
+            if (!running) {
+                return;
+            }
+            startListener.accept(firstFrame.width(), firstFrame.height());
             while (running) {
                 long frameStart = System.nanoTime();
                 if (paused) {
