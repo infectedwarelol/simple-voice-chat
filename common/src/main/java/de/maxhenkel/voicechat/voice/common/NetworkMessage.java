@@ -27,6 +27,7 @@ import java.util.UUID;
 public class NetworkMessage {
 
     public static final byte MAGIC_BYTE = (byte) 0b11111111;
+    public static final byte SCREEN_MAGIC_BYTE = (byte) 0b11111110;
     public static final int NONCE_SIZE_BYTES = 16;
 
     private final long timestamp;
@@ -88,14 +89,21 @@ public class NetworkMessage {
         packetRegistry.put((byte) 0x8, KeepAlivePacket.class);
         packetRegistry.put((byte) 0x9, ConnectionCheckPacket.class);
         packetRegistry.put((byte) 0xA, ConnectionCheckAckPacket.class);
+        packetRegistry.put((byte) 0xB, ScreenFramePacket.class);
+        packetRegistry.put((byte) 0xC, ScreenRelayPacket.class);
     }
 
     @Nullable
     public static NetworkMessage readPacketServer(UdpPacket packet, Server server) throws IllegalAccessException, InstantiationException, InvocationTargetException, NoSuchMethodException {
+        return readPacketServer(packet, server, MAGIC_BYTE);
+    }
+
+    @Nullable
+    public static NetworkMessage readPacketServer(UdpPacket packet, Server server, byte expectedMagicByte) throws IllegalAccessException, InstantiationException, InvocationTargetException, NoSuchMethodException {
         try {
             byte[] data = packet.getData();
             FriendlyByteBuf b = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
-            if (b.readByte() != MAGIC_BYTE) {
+            if (b.readByte() != expectedMagicByte) {
                 Voicechat.LOGGER.debug("Received invalid packet from {}", packet.getSocketAddress());
                 return null;
             }
@@ -156,10 +164,13 @@ public class NetworkMessage {
     }
 
     public byte[] writeServer(ClientConnection connection) throws InvalidAlgorithmParameterException, NoSuchPaddingException, IllegalBlockSizeException, NoSuchAlgorithmException, BadPaddingException, InvalidKeyException {
-        byte[] payload = write(connection.getConnectionSecret().getSecret());
-        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer(1 + payload.length));
-        buffer.writeByte(MAGIC_BYTE);
-        buffer.writeByteArray(payload);
+        return frame(MAGIC_BYTE, write(connection.getConnectionSecret().getSecret()));
+    }
+
+    public static byte[] frame(byte magicByte, byte[] encryptedPayload) {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer(6 + encryptedPayload.length));
+        buffer.writeByte(magicByte);
+        buffer.writeByteArray(encryptedPayload);
 
         byte[] bytes = new byte[buffer.readableBytes()];
         buffer.readBytes(bytes);
