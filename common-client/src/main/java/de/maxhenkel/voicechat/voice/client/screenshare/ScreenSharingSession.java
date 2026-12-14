@@ -2,6 +2,7 @@ package de.maxhenkel.voicechat.voice.client.screenshare;
 
 import de.maxhenkel.voicechat.Voicechat;
 import de.maxhenkel.voicechat.debug.VoicechatUncaughtExceptionHandler;
+import de.maxhenkel.voicechat.screenshare.AdaptiveQuality;
 import de.maxhenkel.voicechat.screenshare.ScreenFragmenter;
 import de.maxhenkel.voicechat.screenshare.ScreenTileEncoder;
 import de.maxhenkel.voicechat.voice.client.ClientVoicechatConnection;
@@ -21,8 +22,6 @@ public class ScreenSharingSession extends Thread {
     private static final int LOSS_STEP_DOWN_PERMILLE = 50;
     private static final long STEP_UP_DELAY_NANOS = 10_000_000_000L;
     private static final long KEYFRAME_INTERVAL_NANOS = 30_000_000_000L;
-    private static final int MIN_FPS = 2;
-    private static final double MIN_SCALE = 0.4D;
     private static final int FRAGMENT_OVERHEAD_BYTES = 64;
     private static final int MAX_CONSECUTIVE_DROPS = 3;
     private static final long BITS_PER_BYTE = 8L;
@@ -43,8 +42,10 @@ public class ScreenSharingSession extends Thread {
     private final AtomicReference<Exception> failure;
     private volatile boolean running;
     private volatile boolean paused;
-    private volatile int fps;
+    private volatile int measuredFps;
     private volatile double scale;
+    private volatile float qualityFactor;
+    private final AdaptiveQuality adaptiveQuality;
     private volatile long lastStepDownNanos;
     private int frameSequence;
     private int unitId;
@@ -59,8 +60,9 @@ public class ScreenSharingSession extends Thread {
         this.connectionSupplier = connectionSupplier;
         this.maxWidth = maxWidth;
         this.maxHeight = maxHeight;
-        this.targetFps = Math.max(MIN_FPS, fps);
-        this.fps = this.targetFps;
+        this.targetFps = Math.max(1, fps);
+        this.adaptiveQuality = new AdaptiveQuality();
+        this.qualityFactor = 1F;
         this.scale = 1D;
         this.jpegQuality = jpegQuality;
         this.budget = new ByteBudget(bitrateKbps * 1000L / BITS_PER_BYTE);
@@ -77,6 +79,9 @@ public class ScreenSharingSession extends Thread {
     @Override
     public void run() {
         int consecutiveDrops = 0;
+        float encoderQuality = jpegQuality;
+        long fpsWindowStart = System.nanoTime();
+        int framesInWindow = 0;
         try (ScreenCapture capture = ScreenCapture.open(source, displayIndex, region, () -> !running);
              ScreenTileEncoder encoder = new ScreenTileEncoder(jpegQuality)) {
             ScreenCapture.CapturedFrame firstFrame = capture.capture(maxWidth, maxHeight, 1D);
@@ -97,6 +102,11 @@ public class ScreenSharingSession extends Thread {
                     continue;
                 }
                 stepUpIfStable(frameStart);
+                float appliedQuality = jpegQuality * qualityFactor;
+                if (appliedQuality != encoderQuality) {
+                    encoder.setQuality(appliedQuality);
+                    encoderQuality = appliedQuality;
+                }
                 boolean keyframe = keyframeRequested.getAndSet(false) || frameStart - lastKeyframeNanos > KEYFRAME_INTERVAL_NANOS;
                 ScreenCapture.CapturedFrame frame = capture.capture(maxWidth, maxHeight, scale);
                 preview.offer(frame.argb(), frame.width(), frame.height());
@@ -110,6 +120,7 @@ public class ScreenSharingSession extends Thread {
                     sendable = budget.tryConsume(size);
                 }
                 if (sendable) {
+                    framesInWindow++;
                     send(connection, units, keyframe);
                     encoder.commit();
                     if (keyframe) {
@@ -125,7 +136,13 @@ public class ScreenSharingSession extends Thread {
                         consecutiveDrops = 0;
                     }
                 }
-                sleepNanos(1_000_000_000L / fps - (System.nanoTime() - frameStart));
+                long now = System.nanoTime();
+                if (now - fpsWindowStart >= 1_000_000_000L) {
+                    measuredFps = (int) Math.round(framesInWindow * 1_000_000_000D / (now - fpsWindowStart));
+                    framesInWindow = 0;
+                    fpsWindowStart = now;
+                }
+                sleepNanos(1_000_000_000L / targetFps - (now - frameStart));
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -175,10 +192,10 @@ public class ScreenSharingSession extends Thread {
 
     private void stepDown(long now) {
         lastStepDownNanos = now;
-        if (scale > MIN_SCALE) {
-            scale = Math.max(MIN_SCALE, scale * 0.85D);
-        } else if (fps > MIN_FPS) {
-            fps = Math.max(MIN_FPS, fps * 3 / 4);
+        synchronized (adaptiveQuality) {
+            adaptiveQuality.stepDown();
+            scale = adaptiveQuality.getScale();
+            qualityFactor = adaptiveQuality.getQualityFactor();
         }
     }
 
@@ -187,10 +204,10 @@ public class ScreenSharingSession extends Thread {
             return;
         }
         lastStepDownNanos = now;
-        if (fps < targetFps) {
-            fps = Math.min(targetFps, fps + 1);
-        } else if (scale < 1D) {
-            scale = Math.min(1D, scale / 0.85D);
+        synchronized (adaptiveQuality) {
+            adaptiveQuality.stepUp();
+            scale = adaptiveQuality.getScale();
+            qualityFactor = adaptiveQuality.getQualityFactor();
         }
     }
 
@@ -219,7 +236,7 @@ public class ScreenSharingSession extends Thread {
     }
 
     public int getCurrentFps() {
-        return fps;
+        return measuredFps;
     }
 
     public double getCurrentScale() {
