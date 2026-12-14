@@ -82,6 +82,7 @@ public class ScreenSharingSession extends Thread {
         float encoderQuality = jpegQuality;
         long fpsWindowStart = System.nanoTime();
         int framesInWindow = 0;
+        long nextFrameNanos = System.nanoTime();
         try (ScreenCapture capture = ScreenCapture.open(source, displayIndex, region, () -> !running);
              ScreenTileEncoder encoder = new ScreenTileEncoder(jpegQuality)) {
             ScreenCapture.CapturedFrame firstFrame = capture.capture(maxWidth, maxHeight, 1D);
@@ -142,7 +143,12 @@ public class ScreenSharingSession extends Thread {
                     framesInWindow = 0;
                     fpsWindowStart = now;
                 }
-                sleepNanos(1_000_000_000L / targetFps - (now - frameStart));
+                long period = 1_000_000_000L / targetFps;
+                nextFrameNanos += period;
+                if (nextFrameNanos < now - period) {
+                    nextFrameNanos = now;
+                }
+                sleepNanos(nextFrameNanos - now);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
