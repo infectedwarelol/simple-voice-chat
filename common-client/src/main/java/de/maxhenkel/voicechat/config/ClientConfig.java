@@ -1,5 +1,6 @@
 package de.maxhenkel.voicechat.config;
 
+import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareQuality;
 import com.sun.jna.Platform;
 import de.maxhenkel.configbuilder.ConfigBuilder;
 import de.maxhenkel.configbuilder.MigratableConfig;
@@ -41,6 +42,7 @@ public class ClientConfig {
     public ConfigEntry<Boolean> showOwnGroupIcon;
     public ConfigEntry<Double> groupHudIconScale;
     public ConfigEntry<GroupPlayerIconOrientation> groupPlayerIconOrientation;
+    public ConfigEntry<ScreenShareQuality> screenShareQuality;
     public ConfigEntry<Integer> groupPlayerIconPosX;
     public ConfigEntry<Integer> groupPlayerIconPosY;
     public ConfigEntry<Integer> hudIconPosX;
@@ -165,6 +167,12 @@ public class ClientConfig {
                 .enumEntry("group_player_icon_orientation", GroupPlayerIconOrientation.VERTICAL,
                         "The orientation of the player icons in the group chat HUD",
                         "Valid values are 'VERTICAL' and 'HORIZONTAL'"
+                );
+        screenShareQuality = builder
+                .enumEntry("screen_share_quality", ScreenShareQuality.MEDIUM,
+                        "The quality preset used when sharing your screen",
+                        "Valid values are 'LOW', 'MEDIUM' and 'HIGH'",
+                        "The server can limit the resolution, frame rate and bitrate further"
                 );
         groupPlayerIconPosX = builder
                 .integerEntry("group_player_icon_pos_x", 4, Integer.MIN_VALUE, Integer.MAX_VALUE,
