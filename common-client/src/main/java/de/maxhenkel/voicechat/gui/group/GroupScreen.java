@@ -11,6 +11,7 @@ import de.maxhenkel.voicechat.gui.tooltips.MuteTooltipSupplier;
 import de.maxhenkel.voicechat.gui.widgets.ForceableToggleImageButton;
 import de.maxhenkel.voicechat.gui.widgets.ImageButton;
 import de.maxhenkel.voicechat.gui.widgets.ToggleImageButton;
+import de.maxhenkel.voicechat.gui.screenshare.ScreenShareScreen;
 import de.maxhenkel.voicechat.net.ClientServerNetManager;
 import de.maxhenkel.voicechat.net.LeaveGroupPacket;
 import de.maxhenkel.voicechat.voice.client.ClientManager;
@@ -31,6 +32,8 @@ public class GroupScreen extends VoiceChatScreenBase {
     protected static final Identifier MICROPHONE = Identifier.fromNamespaceAndPath(Voicechat.MODID, "icons/microphone_button");
     protected static final Identifier SPEAKER = Identifier.fromNamespaceAndPath(Voicechat.MODID, "icons/speaker_button");
     protected static final Identifier GROUP_HUD = Identifier.fromNamespaceAndPath(Voicechat.MODID, "icons/group_hud_button");
+    protected static final Identifier SCREEN_SHARE = Identifier.fromNamespaceAndPath(Voicechat.MODID, "icons/screen_share");
+    protected static final Component SCREEN_SHARE_TOOLTIP = Component.translatable("message.voicechat.screen_share.button");
     protected static final Component TITLE = Component.translatable("gui.voicechat.group.title");
     protected static final Component LEAVE_GROUP = Component.translatable("message.voicechat.leave_group");
 
@@ -47,6 +50,7 @@ public class GroupScreen extends VoiceChatScreenBase {
     protected ForceableToggleImageButton disable;
     protected ToggleImageButton showHUD;
     protected ImageButton leave;
+    protected ImageButton screenShare;
 
     public GroupScreen(ClientGroup group) {
         super(TITLE, 236, 0);
@@ -89,6 +93,12 @@ public class GroupScreen extends VoiceChatScreenBase {
         }, new HideGroupHudTooltipSupplier(this));
         addRenderableWidget(showHUD);
 
+        screenShare = new ImageButton(guiLeft + 7 + (buttonSize + 3) * 3, buttonY, SCREEN_SHARE, button -> {
+            minecraft.gui.setScreen(new ScreenShareScreen(this));
+        });
+        screenShare.setTooltip(Tooltip.create(SCREEN_SHARE_TOOLTIP));
+        addRenderableWidget(screenShare);
+
         leave = new ImageButton(guiLeft + xSize - buttonSize - 7, buttonY, LEAVE, button -> {
             ClientServerNetManager.sendToServer(new LeaveGroupPacket());
         });
@@ -109,6 +119,7 @@ public class GroupScreen extends VoiceChatScreenBase {
         mute.active = !stateManager.isForceMuted();
         disable.active = !stateManager.isForceDisabled();
         showHUD.active = !VoicechatClient.CLIENT_CONFIG.hideIcons.get();
+        screenShare.active = ClientManager.getScreenShareManager().isAvailable();
     }
 
     @Override
