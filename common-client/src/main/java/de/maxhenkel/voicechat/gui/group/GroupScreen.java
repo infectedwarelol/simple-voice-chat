@@ -94,7 +94,7 @@ public class GroupScreen extends VoiceChatScreenBase {
         addRenderableWidget(showHUD);
 
         screenShare = new ImageButton(guiLeft + 7 + (buttonSize + 3) * 3, buttonY, SCREEN_SHARE, button -> {
-            minecraft.gui.setScreen(new ScreenShareScreen(this));
+            minecraft.setScreen(new ScreenShareScreen(this));
         });
         screenShare.setTooltip(Tooltip.create(SCREEN_SHARE_TOOLTIP));
         addRenderableWidget(screenShare);

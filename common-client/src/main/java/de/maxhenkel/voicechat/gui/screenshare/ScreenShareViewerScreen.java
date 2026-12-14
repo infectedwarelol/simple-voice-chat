@@ -56,7 +56,7 @@ public class ScreenShareViewerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
         ClientScreenShareManager manager = ClientManager.getScreenShareManager();
         ScreenShareViewer viewer = manager.getViewer();
         ScreenShareRenderer.render(guiGraphics, font, viewer, 0, 0, width, height, stretch, NO_STREAM);
@@ -65,11 +65,11 @@ public class ScreenShareViewerScreen extends Screen {
             guiGraphics.textWithBackdrop(font, watching, 6, 6, font.width(watching), OVERLAY_COLOR);
             guiGraphics.textWithBackdrop(font, HINT, 6, 6 + font.lineHeight + 4, font.width(HINT), OVERLAY_COLOR);
         }
-        super.extractRenderState(guiGraphics);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, delta);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
 
     }
 
@@ -103,7 +103,7 @@ public class ScreenShareViewerScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        minecraft.setScreen(parent);
     }
 
     @Override

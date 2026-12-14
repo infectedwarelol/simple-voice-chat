@@ -13,7 +13,7 @@ import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareQuality;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenShareViewer;
 import de.maxhenkel.voicechat.voice.client.screenshare.ScreenSharingSession;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -102,7 +102,7 @@ public class ScreenShareScreen extends Screen {
 
         int[] stage = stageBounds(manager);
         if (manager.getViewer() != null) {
-            addRenderableWidget(Button.builder(Component.translatable("gui.voicechat.screen_share.fullscreen"), pressed -> minecraft.gui.setScreen(new ScreenShareViewerScreen(this)))
+            addRenderableWidget(Button.builder(Component.translatable("gui.voicechat.screen_share.fullscreen"), pressed -> minecraft.setScreen(new ScreenShareViewerScreen(this)))
                     .bounds(stage[2] - 76, stage[1] + 6, 70, 20)
                     .build());
         }
@@ -308,7 +308,7 @@ public class ScreenShareScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
         ClientScreenShareManager manager = manager();
         guiGraphics.fill(0, 0, width, height, APP_COLOR);
         renderSidebar(guiGraphics, manager);
@@ -316,7 +316,7 @@ public class ScreenShareScreen extends Screen {
         Component status = statusLine(manager);
         int stageCenter = (SIDEBAR_WIDTH + GAP + width - GAP) / 2;
         guiGraphics.centeredText(font, status, stageCenter, height - BAR_HEIGHT + 4, statusColor(manager));
-        super.extractRenderState(guiGraphics);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, delta);
     }
 
     private void renderSidebar(GuiGraphicsExtractor guiGraphics, ClientScreenShareManager manager) {
@@ -414,7 +414,7 @@ public class ScreenShareScreen extends Screen {
         int cardLeft = centerX - cardWidth / 2;
         int cardTop = centerY - cardHeight / 2;
         guiGraphics.fill(cardLeft, cardTop, cardLeft + cardWidth, cardTop + cardHeight, SIDEBAR_COLOR);
-        guiGraphics.blitSprite(GuiPipeline.TEXTURED, SCREEN_SHARE_ICON, centerX - 8, cardTop + 10, 16, 16);
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCREEN_SHARE_ICON, centerX - 8, cardTop + 10, 16, 16);
         guiGraphics.centeredText(font, paused ? Component.translatable("gui.voicechat.screen_share.status_paused_short") : SHARING_TITLE, centerX, cardTop + 32, TEXT_COLOR);
         guiGraphics.centeredText(font, SHARING_HINT, centerX, cardTop + 48, HEADER_COLOR);
         renderBadge(guiGraphics, paused ? PAUSED : LIVE, left + 8, top + 8, paused ? PAUSED_COLOR : LIVE_COLOR);
@@ -454,8 +454,8 @@ public class ScreenShareScreen extends Screen {
 
     private static void renderFace(GuiGraphicsExtractor guiGraphics, UUID owner, int x, int y, int size) {
         PlayerSkin skin = GameProfileUtils.getSkin(owner);
-        guiGraphics.blit(GuiPipeline.TEXTURED, skin.body().texturePath(), x, y, 8, 8, size, size, 8, 8, 64, 64);
-        guiGraphics.blit(GuiPipeline.TEXTURED, skin.body().texturePath(), x, y, 40, 8, size, size, 8, 8, 64, 64);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skin.body().texturePath(), x, y, 8, 8, size, size, 8, 8, 64, 64);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, skin.body().texturePath(), x, y, 40, 8, size, size, 8, 8, 64, 64);
     }
 
     private static Component statusLine(ClientScreenShareManager manager) {
@@ -481,7 +481,7 @@ public class ScreenShareScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        minecraft.setScreen(parent);
     }
 
     @Override

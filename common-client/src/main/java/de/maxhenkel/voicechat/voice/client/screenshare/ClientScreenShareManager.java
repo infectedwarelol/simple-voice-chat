@@ -292,7 +292,7 @@ public class ClientScreenShareManager {
     }
 
     private void notify(Component message) {
-        minecraft.gui.toastManager().addToast(new SystemToast(TOAST_ID, Component.translatable("gui.voicechat.screen_share.title"), message));
+        minecraft.getToastManager().addToast(new SystemToast(TOAST_ID, Component.translatable("gui.voicechat.screen_share.title"), message));
     }
 
     public static Component getName(UUID player) {
