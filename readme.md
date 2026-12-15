@@ -29,6 +29,7 @@ Please read the [wiki](https://modrepo.de/minecraft/voicechat/wiki/setup) for mo
 
 ## Downloads
 
+- [Screen sharing builds of this fork](https://github.com/infectedwarelol/simple-voice-chat/releases) (Fabric, NeoForge, Forge and Paper/Folia)
 - [Fabric](https://modrinth.com/mod/simple-voice-chat/versions?l=fabric)
 - [NeoForge](https://modrinth.com/mod/simple-voice-chat/versions?l=neoforge)
 - [Forge](https://modrinth.com/mod/simple-voice-chat/versions?l=forge)
@@ -110,6 +111,7 @@ Group members can share their screen with each other.
 Press the screen share button in the group chat interface to pick a source (whole screen, a region or a window) and a quality (480p, 720p or 1080p, all at 60 FPS).
 Players who are sharing get a small `LIVE` label on their head in the group icons, and you can click their stream to watch it or open it in fullscreen.
 Capture works on Windows, Linux (X11 and Wayland) and macOS.
+Screen sharing is available on Fabric, NeoForge, Forge and Paper/Folia.
 Server owners can limit resolution, frame rate and bandwidth with the `screen_share_*` options in the server config.
 
 ### Settings
