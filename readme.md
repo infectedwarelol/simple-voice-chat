@@ -14,29 +14,10 @@
 
 # Simple Voice Chat
 
-A proximity voice chat for Minecraft with a variety of [addons](https://modrepo.de/minecraft/voicechat/addons) that offer additional features and functionalities.
+A proximity voice chat for Minecraft with group screen sharing and a variety of [addons](https://modrepo.de/minecraft/voicechat/addons) that offer additional features and functionalities.
 
 :warning: **NOTE** This mod requires special setup on the server in order to work.
 Please read the [wiki](https://modrepo.de/minecraft/voicechat/wiki/setup) for more information.
-
-## This fork: group screen sharing
-
-Players in the same group can share their screen with each other, Discord-style. Only group members can watch.
-
-- Share your whole screen, a region, or a window (window sharing uses the system picker on Wayland)
-- Capture on Windows, Linux (X11, and Wayland through PipeWire) and macOS, with the mouse cursor shown (except on macOS)
-- Low, Medium and High presets (480p, 720p, 1080p), all at 60 FPS. Resolution drops first when bandwidth is tight
-- Server limits in the voice chat server config: `screen_share_enabled`, `screen_share_max_width`, `screen_share_max_height`, `screen_share_max_fps`, `screen_share_max_bitrate_kbps`, `screen_share_max_streams_per_group`, `screen_share_max_total_egress_mbps`
-
-| Minecraft | Platforms |
-|-----------|-----------|
-| 26.4 | Fabric, NeoForge, Paper/Folia, Bukkit, Velocity, BungeeCord |
-| 26.3 | Fabric, NeoForge, Paper/Folia |
-| 26.2 | Fabric, NeoForge, Paper/Folia |
-| 26.1 | Fabric, NeoForge, Paper/Folia |
-| 1.21.11 | Fabric, NeoForge, Paper/Folia |
-
-This branch targets Minecraft 1.21.11. Forge is not built: its upstream build is currently broken.
 
 <p align="center">
     <a href="https://discord.gg/4dH2zwTmyX">
@@ -62,6 +43,7 @@ This branch targets Minecraft 1.21.11. Forge is not built: its upstream build is
 - Voice activation
 - Proximity voice chat
 - Password protected groups
+- Screen sharing in groups (whole screen, region or window, up to 1080p at 60 FPS)
 - Automatic voice activity detection
 - Automatic microphone gain adjustment
 - [Opus codec](https://opus-codec.org/)
@@ -93,6 +75,7 @@ This branch targets Minecraft 1.21.11. Forge is not built: its upstream build is
 |  ![](assets/icon_microphone_muted.png)  | Microphone muted                                      |
 |      ![](assets/icon_disabled.png)      | Voice chat disabled                                   |
 |    ![](assets/icon_disconnected.png)    | Voice chat not connected<br/>Voice chat not installed |
+|    ![](assets/icon_screen_share.png)    | Player is sharing their screen                        |
 
 ## The GUI
 
@@ -120,6 +103,14 @@ You can disable these icons by pressing the third button from the left.
 Players that are not in a group will see a group icon next to your head, indicating that you are in a group.
 
 You can invite players to your group chat by entering the command `/voicechat invite <playername>` or from the social interactions screen.
+
+### Screen Sharing
+
+Group members can share their screen with each other.
+Press the screen share button in the group chat interface to pick a source (whole screen, a region or a window) and a quality (480p, 720p or 1080p, all at 60 FPS).
+Players who are sharing get a small `LIVE` label on their head in the group icons, and you can click their stream to watch it or open it in fullscreen.
+Capture works on Windows, Linux (X11 and Wayland) and macOS.
+Server owners can limit resolution, frame rate and bandwidth with the `screen_share_*` options in the server config.
 
 ### Settings
 
