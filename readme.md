@@ -19,6 +19,25 @@ A proximity voice chat for Minecraft with a variety of [addons](https://modrepo.
 :warning: **NOTE** This mod requires special setup on the server in order to work.
 Please read the [wiki](https://modrepo.de/minecraft/voicechat/wiki/setup) for more information.
 
+## This fork: group screen sharing
+
+Players in the same group can share their screen with each other, Discord-style. Only group members can watch.
+
+- Share your whole screen, a region, or a window (window sharing uses the system picker on Wayland)
+- Capture on Windows, Linux (X11, and Wayland through PipeWire) and macOS, with the mouse cursor shown (except on macOS)
+- Low, Medium and High presets (480p, 720p, 1080p), all at 60 FPS. Resolution drops first when bandwidth is tight
+- Server limits in the voice chat server config: `screen_share_enabled`, `screen_share_max_width`, `screen_share_max_height`, `screen_share_max_fps`, `screen_share_max_bitrate_kbps`, `screen_share_max_streams_per_group`, `screen_share_max_total_egress_mbps`
+
+| Minecraft | Platforms |
+|-----------|-----------|
+| 26.4 | Fabric, NeoForge, Paper/Folia, Bukkit, Velocity, BungeeCord |
+| 26.3 | Fabric, NeoForge, Paper/Folia |
+| 26.2 | Fabric, NeoForge, Paper/Folia |
+| 26.1 | Fabric, NeoForge, Paper/Folia |
+| 1.21.11 | Fabric, NeoForge, Paper/Folia |
+
+This branch targets Minecraft 1.21.11. Forge is not built: its upstream build is currently broken.
+
 <p align="center">
     <a href="https://discord.gg/4dH2zwTmyX">
         <img src="assets/discord.svg" width="300">
